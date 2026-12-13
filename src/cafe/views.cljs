@@ -74,12 +74,28 @@
               :on-pointer-up #(when (:sound? @app-db) (rf/dispatch-sync [:sound :restore]))
               :on-change #(rf/dispatch-sync [:sound :level id (.. % -target -valueAsNumber)])}]]))
 
-(defn mixer [{:keys [mix sound? audio-status audio-error?]}]
+(defn category-picker [levels selected]
+  [:div.categories {:role "group" :aria-label "Sound categories"}
+   (for [[id label] mix/categories
+         :let [n (mix/selected-count levels id)]]
+     ^{:key id}
+     [:button {:aria-pressed (= id selected)
+               :aria-controls "sound-layers"
+               :aria-label (str label ", " n " selected")
+               :on-click #(rf/dispatch [:sound-category id])}
+      label
+      (when (pos? n) [:span.count n])])])
+
+(defn mixer [{:keys [mix sound? audio-status audio-error? sound-category]
+              :or {sound-category :cafe}}]
   [:<>
    [:h2 "Sound mixer"]
-   [:small "Tap to toggle, drag to adjust. Mix any ambience with one music track."]
-   [:div.layers
-    (for [[id label] mix/layers]
+   [:small (if (= sound-category :music)
+             "Pick one track to play alongside your ambience."
+             "Tap to toggle a sound. Drag to adjust its volume.")]
+   [category-picker mix sound-category]
+   [:div#sound-layers.layers {:key sound-category :role "group" :aria-label "Sound levels"}
+    (for [[id label] (mix/groups sound-category)]
       ^{:key id} [layer id label (mix id) (get audio-status id)])]
    (when audio-error? [:small {:role "alert"} "Audio unavailable. Try playing again."])
    [:div.actions

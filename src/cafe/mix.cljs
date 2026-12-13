@@ -1,19 +1,26 @@
 (ns cafe.mix)
 
-(def layers [[:chatter "Café chatter"]
-             [:brewing "Coffee brewing"]
-             [:rain "Soft rain"]
-             [:fireplace "Fireplace"]
-             [:birds "Forest birds"]
-             [:traffic "Distant city traffic"]
-             [:room "Room tone"]
-             [:jazz "Soft instrumental jazz"]
-             [:lofi "Lo-fi beats"]
-             [:piano "Ambient piano"]])
+(def categories [[:cafe "Café"] [:outdoors "Outdoors"] [:music "Music"]])
 
-(def music #{:jazz :lofi :piano})
+(def groups
+  {:cafe [[:chatter "Café chatter"]
+          [:brewing "Coffee brewing"]
+          [:fireplace "Fireplace"]
+          [:room "Room tone"]]
+   :outdoors [[:rain "Soft rain"]
+              [:birds "Forest birds"]
+              [:traffic "Distant city traffic"]]
+   :music [[:jazz "Soft instrumental jazz"]
+           [:lofi "Lo-fi beats"]
+           [:piano "Ambient piano"]]})
+
+(def layers (mapcat (comp groups first) categories))
+(def music (set (map first (:music groups))))
 (def defaults (zipmap (map first layers) (repeat 0)))
 (def cafe-preset (assoc defaults :chatter 50 :brewing 25))
+
+(defn selected-count [levels group]
+  (count (filter (fn [[id _]] (pos? (get levels id 0))) (groups group))))
 
 (defn set-level [levels id level]
   ;; Only one song plays at a time, independently of the ambience.

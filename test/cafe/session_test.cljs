@@ -79,6 +79,17 @@
     (is (= mix/defaults (mix/restore {:rain -1 :room 140 :chatter "50" :unknown 5})))
     (is (false? (:sound? (storage/restore "{:sound? true :mix {:chatter 0}}" now))))))
 
+(deftest mixer-categories
+  (let [levels (assoc mix/cafe-preset :birds 25 :piano 30)
+        ids (map first mix/layers)]
+    (is (= #{:chatter :brewing :fireplace :room :rain :birds :traffic :jazz :lofi :piano}
+           (set ids)))
+    (is (= (count ids) (count (distinct ids))))
+    (is (= 2 (mix/selected-count levels :cafe)))
+    (is (= 1 (mix/selected-count levels :outdoors)))
+    (is (= 1 (mix/selected-count levels :music)))
+    (is (zero? (mix/selected-count mix/defaults :music)))))
+
 (deftest switching-music
   (let [birds (mix/change running :level :birds 33)
         jazz (mix/change birds :level :jazz 24)

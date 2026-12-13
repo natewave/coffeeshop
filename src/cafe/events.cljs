@@ -30,6 +30,9 @@
 (rf/reg-event-db :dialog
                  (fn [db [_ dialog]] (assoc db :dialog dialog :path [])))
 
+(rf/reg-event-db :sound-category
+                 (fn [db [_ category]] (assoc db :sound-category category)))
+
 (rf/reg-fx :play-mix
            (fn [[enabled? levels]]
              (audio/play! enabled? levels #(rf/dispatch [:audio-status %1 %2]))))

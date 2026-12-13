@@ -30,12 +30,12 @@ at the site root for production. Stop the development watcher before building.
   or use **Find a seat**. Press E or tap the exit icon to stand.
 - On narrow screens, swipe sideways to explore, and tap **Center** to return to your avatar.
 - Pick 25, 50, or 90 minutes. Only completed sessions go into history.
-- Open **Sounds** (speaker icon) and tap a layer or drag its slider. You can combine
-  café chatter, brewing, rain, a crackling fireplace, room tone, forest birds and
-  distant city traffic, or start with **Play café mix**.
-  Add soft instrumental jazz, lo-fi beats or ambient piano. Switching music
-  preserves your ambience levels and plays just one track at a time.
-  **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted
+- Open **Sounds** (speaker icon) and tap a layer or drag its slider. Switching
+  categories keeps your selections playing. Each badge counts selected sounds.
+  - **Café:** chatter, coffee brewing, fireplace and room tone.
+  - **Outdoors:** soft rain, forest birds and distant city traffic.
+  - **Music:** soft instrumental jazz, lo-fi beats or ambient piano, one track at a time.
+- **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted
   and, if enabled, resumes on the next interaction after reload.
 - `localStorage` key `slowbrew.v1` holds your position, preferences, active timer and
   last 50 completed sessions for this origin. Clearing site data resets the café.
