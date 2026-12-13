@@ -19,3 +19,15 @@ traffic.mp3: traffic ambience at night.wav by soundofsong
 https://freesound.org/people/soundofsong/sounds/640635/
 
 Excerpts converted to mono, filtered, loudness adjusted, and crossfaded for looping.
+
+Slowbrew music — original instrumental loops
+
+jazz.mp3: Soft instrumental jazz, 86 BPM
+lofi.mp3: Lo-fi beats, 76 BPM
+piano.mp3: Ambient piano, 56 BPM
+
+Piano notes sampled from the University of Iowa Electronic Music Studios
+Musical Instrument Samples collection, Steinway & Sons model B played by
+Evan Mazunik. The collection permits use in any project without restrictions.
+https://theremin.music.uiowa.edu/MISpiano.html
+https://theremin.music.uiowa.edu/MIS.html

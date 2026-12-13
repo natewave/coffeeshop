@@ -79,6 +79,17 @@
     (is (= mix/defaults (mix/restore {:rain -1 :room 140 :chatter "50" :unknown 5})))
     (is (false? (:sound? (storage/restore "{:sound? true :mix {:chatter 0}}" now))))))
 
+(deftest switching-music
+  (let [birds (mix/change running :level :birds 33)
+        jazz (mix/change birds :level :jazz 24)
+        beats (mix/change jazz :layer :lofi nil)
+        piano (mix/change beats :level :piano 40)
+        back (mix/change piano :layer :jazz nil)]
+    (is (= (assoc (:mix birds) :lofi 50) (:mix beats)))
+    (is (= (assoc (:mix birds) :piano 40) (:mix (reload piano now))))
+    (is (= (:mix jazz) (:mix back)))
+    (is (= 1 (count (filter pos? (vals (mix/restore {:jazz 25 :lofi 40 :piano 33}))))))))
+
 (deftest mobile-pan
   (let [width (:w (render/viewport 390 844 [280 178]))]
     (is (= 0 (render/clamp-left width -100)))

@@ -16,6 +16,9 @@
    :birds "M21 7l-3 1c0 7-4 11-11 11H2l5-5 5-9a4 4 0 0 1 7 0z M15 6h.2 M7 14l6-3 M10 19l-1 3m5-4 1 3"
    :traffic "M4 11l2-6h12l2 6 M3 18v-5l1-2h16l1 2v5z M6 18v2m12-2v2 M6 14h2m8 0h2 M2 9h2m16 0h2"
    :room "M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"
+   :jazz "M9 18V5l12-3v13M9 9l12-3M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M21 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0"
+   :lofi "M3 15v-3a9 9 0 0 1 18 0v3M3 13h5v8H6a3 3 0 0 1-3-3zM21 13h-5v8h2a3 3 0 0 0 3-3z"
+   :piano "M2 5h20v14H2z M7 5v14m5-14v14m5-14v14M6 5v7h2V5m8 0v7h2V5"
    :center "M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 11v2"
    :history "M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2"
    :help "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12 12 13.5 M12 16.5v.1"
@@ -74,7 +77,7 @@
 (defn mixer [{:keys [mix sound? audio-status audio-error?]}]
   [:<>
    [:h2 "Sound mixer"]
-   [:small "Tap a sound to toggle it, or drag to adjust its volume."]
+   [:small "Tap to toggle, drag to adjust. Mix any ambience with one music track."]
    [:div.layers
     (for [[id label] mix/layers]
       ^{:key id} [layer id label (mix id) (get audio-status id)])]
@@ -189,7 +192,7 @@
    [:h2 "Welcome to Slowbrew"]
    [:p "Walk with WASD, the arrow keys, or a tap on the floor. Tap a + to sit, or press E next to an open chair."]
    [:p "On narrow screens, swipe across the room to explore. Tap Center to find yourself. Use the exit button or press E to stand up."]
-   [:p "Choose a focus timer. Open Sounds to mix café ambience with a crackling fireplace, soft rain, forest birds or distant city traffic."]
+   [:p "Choose a focus timer. Open Sounds to layer café and outdoor ambience with jazz, lo-fi beats or ambient piano. Picking a new track keeps your other sounds playing."]
    [:p "The other guests are fictional café regulars. Your sessions and settings stay on this device."]])
 
 (defn confirm-end [action]

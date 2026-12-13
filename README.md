@@ -1,8 +1,9 @@
 # Slowbrew
 
 A single-player focus café built with ClojureScript, re-frame, Reagent and Canvas.
-The room and sprites are drawn locally. Ambience uses bundled [CC0 recordings](public/audio/credits.txt)
-and synthesized room tone. No accounts, API server, analytics or remote assets are required.
+The room and sprites are drawn locally. Audio uses bundled [CC0 recordings and original
+instrumentals](public/audio/credits.txt) with synthesized room tone. No accounts, API
+server, analytics or remote assets are required.
 
 ## Run
 
@@ -32,6 +33,8 @@ at the site root for production. Stop the development watcher before building.
 - Open **Sounds** (speaker icon) and tap a layer or drag its slider. You can combine
   café chatter, brewing, rain, a crackling fireplace, room tone, forest birds and
   distant city traffic, or start with **Play café mix**.
+  Add soft instrumental jazz, lo-fi beats or ambient piano. Switching music
+  preserves your ambience levels and plays just one track at a time.
   **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted
   and, if enabled, resumes on the next interaction after reload.
 - `localStorage` key `slowbrew.v1` holds your position, preferences, active timer and

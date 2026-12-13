@@ -6,15 +6,25 @@
              [:fireplace "Fireplace"]
              [:birds "Forest birds"]
              [:traffic "Distant city traffic"]
-             [:room "Room tone"]])
+             [:room "Room tone"]
+             [:jazz "Soft instrumental jazz"]
+             [:lofi "Lo-fi beats"]
+             [:piano "Ambient piano"]])
 
+(def music #{:jazz :lofi :piano})
 (def defaults (zipmap (map first layers) (repeat 0)))
 (def cafe-preset (assoc defaults :chatter 50 :brewing 25))
+
+(defn set-level [levels id level]
+  ;; Only one song plays at a time, independently of the ambience.
+  (if (and (music id) (pos? level))
+    (assoc (merge levels (select-keys defaults music)) id level)
+    (assoc levels id level)))
 
 (defn restore [saved]
   (reduce-kv (fn [levels id level]
                (if (and (contains? defaults id) (integer? level) (<= 0 level 100))
-                 (assoc levels id level)
+                 (set-level levels id level)
                  levels))
              defaults (if (map? saved) saved {})))
 
@@ -27,9 +37,9 @@
               (assoc db :sound? true :mix cafe-preset))
     :reset (assoc db :mix defaults :remembered {} :sound? false)
     :level (let [level (max 0 (min 100 value))
-                 levels (assoc mix id level)]
-             (cond-> (assoc db :mix levels :sound? (or (pos? level) (and sound? (audible? levels))))
-               (and (zero? level) (pos? (mix id)))
-               (assoc-in [:remembered id] (mix id))))
+                 levels (set-level mix id level)]
+             (assoc db :mix levels
+                    :sound? (or (pos? level) (and sound? (audible? levels)))
+                    :remembered (merge remembered (filter (comp pos? val) mix))))
     :layer (change db :level id (if (pos? (mix id)) 0 (get remembered id 50)))
     db))
