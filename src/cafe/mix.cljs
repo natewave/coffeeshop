@@ -3,9 +3,10 @@
 (def layers [[:chatter "Café chatter"]
              [:brewing "Coffee brewing"]
              [:rain "Soft rain"]
+             [:fireplace "Fireplace"]
              [:room "Room tone"]])
 
-(def defaults {:chatter 0 :brewing 0 :rain 0 :room 0})
+(def defaults (zipmap (map first layers) (repeat 0)))
 (def cafe-preset (assoc defaults :chatter 50 :brewing 25))
 
 (defn restore [saved]

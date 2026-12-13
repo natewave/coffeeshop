@@ -9,4 +9,7 @@ https://freesound.org/people/Robhog/sounds/684744/
 rain.mp3: Rain in Munich Westpark by myLoop
 https://freesound.org/people/myLoop/sounds/849800/
 
+fireplace.mp3: Fireplace Burning by AugustSandberg
+https://freesound.org/people/AugustSandberg/sounds/508844/
+
 Excerpts converted to mono, filtered, loudness adjusted, and crossfaded for looping.

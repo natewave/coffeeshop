@@ -12,6 +12,7 @@
    :chatter "M5 4h11q3 0 3 3v6q0 3-3 3h-6l-6 4v-5q-2-1-2-3V7q0-3 3-3z M6 9h.1m4 0h.1m4 0h.1 M22 10v8q0 2-2 2h-7"
    :brewing "M3 9h14v6q0 6-7 6t-7-6z M17 10h2a3 3 0 0 1 0 6h-2 M6 2v3m4-3v3m4-3v3"
    :rain "M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11.5 1A3.5 3.5 0 0 1 18 14 M8 13l-2 6m7-4-2 6m7-5-1 3"
+   :fireplace "M12 22a8 8 0 0 1-8-8c0-3 1-5 3-7 0 2 1 3 2 4 3-3 3-6 2-9 5 3 9 8 9 12a8 8 0 0 1-8 8z M12 22a3 3 0 0 1-3-3c0-2 2-3 3-6 1 3 3 4 3 6a3 3 0 0 1-3 3z"
    :room "M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"
    :center "M12 2v4m0 12v4M2 12h4m12 0h4M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0M12 11v2"
    :history "M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2"
@@ -186,7 +187,7 @@
    [:h2 "Welcome to Slowbrew"]
    [:p "Walk with WASD, the arrow keys, or a tap on the floor. Tap a + to sit, or press E next to an open chair."]
    [:p "On narrow screens, swipe across the room to explore. Tap Center to find yourself. Use the exit button or press E to stand up."]
-   [:p "Choose a focus timer. Open Sounds to mix chatter, coffee brewing, rain and room tone."]
+   [:p "Choose a focus timer. Open Sounds to mix chatter, coffee brewing, rain, a crackling fireplace and room tone."]
    [:p "The other guests are fictional café regulars. Your sessions and settings stay on this device."]])
 
 (defn confirm-end [action]

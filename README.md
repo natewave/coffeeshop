@@ -30,7 +30,7 @@ at the site root for production. Stop the development watcher before building.
 - On narrow screens, swipe sideways to explore, and tap **Center** to return to your avatar.
 - Pick 25, 50, or 90 minutes. Only completed sessions go into history.
 - Open **Sounds** (speaker icon) and tap a layer or drag its slider. You can combine
-  café chatter, brewing, rain and room tone, or start with **Play café mix**.
+  café chatter, brewing, rain, a crackling fireplace and room tone, or start with **Play café mix**.
   **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted
   and, if enabled, resumes on the next interaction after reload.
 - `localStorage` key `slowbrew.v1` holds your position, preferences, active timer and

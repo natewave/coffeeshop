@@ -50,7 +50,7 @@
         muted (mix/change combined :toggle nil nil)
         without-rain (mix/change combined :layer :rain nil)]
     (is (:sound? with-rain))
-    (is (= {:chatter 0 :brewing 50 :rain 36 :room 0} (:mix combined)))
+    (is (= (assoc mix/defaults :brewing 50 :rain 36) (:mix combined)))
     (is (false? (:sound? muted)))
     (is (= (:mix combined) (:mix (reload muted now))))
     (is (false? (:sound? (reload muted now))))
@@ -59,6 +59,12 @@
     (is (= (:deadline running) (:deadline (reload combined now))))
     (is (= :sounds (:dialog (session/complete (assoc combined :dialog :sounds) (:deadline running)))))
     (is (= mix/defaults (:mix (mix/change combined :reset nil nil)))))
+  (testing "existing mixes start with the fireplace off and retain a custom level after reload"
+    (let [old (storage/restore "{:sound? true :mix {:rain 36 :brewing 50}}" now)
+          updated (reload (mix/change old :level :fireplace 28) now)]
+      (is (= 0 (get-in old [:mix :fireplace])))
+      (is (= (assoc (:mix old) :fireplace 28) (:mix updated)))
+      (is (:sound? updated))))
   (testing "empty mixes stop audio, old or malformed saves load safely"
     (is (false? (:sound? (mix/change (mix/change session/initial :layer :chatter nil)
                                    :layer :chatter nil))))
