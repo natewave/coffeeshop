@@ -1,0 +1,7 @@
+node_modules/
+.shadow-cljs/
+.cpcache/
+target/
+public/js/
+public/fonts/
+.DS_Store

@@ -1,0 +1,37 @@
+# Slowbrew
+
+A single-player focus café built with ClojureScript, re-frame, Reagent and Canvas.
+The room and sprites are drawn locally. Ambience uses bundled [CC0 recordings](public/audio/credits.txt)
+and synthesized room tone. No accounts, API server, analytics or remote assets are required.
+
+## Run
+
+Use Node.js (with npm) and a JDK on `PATH`. The project was tested with Node 26
+and OpenJDK 24. If Java isn't on your path, set it in the current terminal:
+
+```sh
+export JAVA_HOME="$HOME/Library/Java/JavaVirtualMachines/openjdk-24.0.2/Contents/Home"
+export PATH="$JAVA_HOME/bin:$PATH"
+```
+
+```sh
+npm ci
+npm run dev
+```
+
+Open [localhost:8080](http://localhost:8080). The first compile downloads JVM dependencies.
+Run `npm test` for the ClojureScript tests. Run `npm run build` and serve `public/`
+at the site root for production. Stop the development watcher before building.
+
+## Use
+
+- Walk with WASD, arrow keys, or a tap on the floor. Tap a plus, press E beside a chair,
+  or use **Find a seat**. Press E or tap the exit icon to stand.
+- On narrow screens, swipe sideways to explore, and tap **Center** to return to your avatar.
+- Pick 25, 50, or 90 minutes. Only completed sessions go into history.
+- Open **Sounds** (speaker icon) and tap a layer or drag its slider. You can combine
+  café chatter, brewing, rain and room tone, or start with **Play café mix**.
+  **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted
+  and, if enabled, resumes on the next interaction after reload.
+- `localStorage` key `slowbrew.v1` holds your position, preferences, active timer and
+  last 50 completed sessions for this origin. Clearing site data resets the café.

@@ -1,0 +1,82 @@
+(ns cafe.session-test
+  (:require [cljs.test :refer [deftest is testing]]
+            [cafe.mix :as mix]
+            [cafe.room :as room]
+            [cafe.session :as session]
+            [cafe.storage :as storage]
+            [cafe.render :as render]))
+
+(def now 1818181818181)
+(def seated (assoc session/initial :pos [-3 0]))
+(def running (session/transition seated :start now))
+(defn reload [db t] (storage/restore (pr-str (storage/snapshot db)) t))
+
+(deftest focus-lifecycle
+  (is (= session/initial (session/transition session/initial :start now)))
+  (doseq [minutes session/presets]
+    (let [db (session/transition (assoc seated :minutes minutes) :start now)]
+      (is (= (* minutes 60000) (session/remaining db now)))))
+  (let [later (+ now 10000)
+        paused (session/transition running :pause later)
+        resumed (session/transition (reload paused (+ now 5000000)) :resume (+ now 6000000))]
+    (is (= 1490000 (:paused paused)))
+    (is (nil? (:deadline paused)))
+    (is (= 1490000 (session/remaining resumed (+ now 6000000))))
+    (is (= :leave (:dialog (session/transition paused :stand later))))
+    (is (= :leave (:dialog (session/transition running :stand later))))
+    (let [left (session/transition paused :leave later)]
+      (is (room/walkable? (:pos left)))
+      (is (nil? (:paused left)))
+      (is (empty? (:history left))))))
+
+(deftest reload-and-suspension
+  (let [deadline (:deadline running)
+        before (reload running (dec deadline))
+        complete (reload running deadline)
+        again (reload complete (inc deadline))]
+    (is (= deadline (:deadline before)))
+    (is (empty? (:history before)))
+    (is (= [{:at deadline :minutes 25 :seat [-3 0]}] (:history complete)))
+    (is (= (:history complete) (:history again)))
+    (is (= complete (session/complete complete (inc deadline))))
+    (is (= complete (session/transition running :pause deadline))))
+  (testing "invalid storage cannot place the user in furniture or run a timer while standing"
+    (is (= session/initial (storage/restore "{invalid" now)))
+    (is (= session/initial (storage/restore "{:pos [4 3] :deadline 24680 :minutes -1}" now)))))
+
+(deftest sound-mixer
+  (let [with-rain (mix/change running :level :rain 36)
+        combined (mix/change with-rain :layer :brewing nil)
+        muted (mix/change combined :toggle nil nil)
+        without-rain (mix/change combined :layer :rain nil)]
+    (is (:sound? with-rain))
+    (is (= {:chatter 0 :brewing 50 :rain 36 :room 0} (:mix combined)))
+    (is (false? (:sound? muted)))
+    (is (= (:mix combined) (:mix (reload muted now))))
+    (is (false? (:sound? (reload muted now))))
+    (is (= 0 (get-in without-rain [:mix :rain])))
+    (is (= 36 (get-in (mix/change without-rain :layer :rain nil) [:mix :rain])))
+    (is (= (:deadline running) (:deadline (reload combined now))))
+    (is (= :sounds (:dialog (session/complete (assoc combined :dialog :sounds) (:deadline running)))))
+    (is (= mix/defaults (:mix (mix/change combined :reset nil nil)))))
+  (testing "empty mixes stop audio, old or malformed saves load safely"
+    (is (false? (:sound? (mix/change (mix/change session/initial :layer :chatter nil)
+                                   :layer :chatter nil))))
+    (is (= mix/cafe-preset (:mix (mix/change session/initial :toggle nil nil))))
+    (is (= (assoc mix/defaults :room 70) (:mix (storage/restore "{:sound? true}" now))))
+    (is (= mix/defaults (mix/restore {:rain -1 :room 140 :chatter "50" :unknown 5})))
+    (is (false? (:sound? (storage/restore "{:sound? true :mix {:chatter 0}}" now))))))
+
+(deftest mobile-pan
+  (let [width (:w (render/viewport 390 844 [280 178]))]
+    (is (= 0 (render/clamp-left width -100)))
+    (is (= 560 (+ width (render/clamp-left width 900))))
+    (is (= 120 (render/clamp-left width 120.4)))))
+
+(deftest responsive-camera
+  (doseq [[w h] [[1440 900] [390 844] [844 390] [320 568] [1024 768]]
+          p (conj room/seats room/start [-13 3] [13 3])]
+    (let [[x y :as point] (room/point p)
+          {width :w height :h left :left} (render/viewport w h point)]
+      (is (<= 10 (- x left) (- width 10)))
+      (is (<= 46 y (- height 40))))))

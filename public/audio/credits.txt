@@ -1,0 +1,12 @@
+Slowbrew ambience — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+
+chatter.mp3: Cafe ambient sound.mp3 by evsecrets
+https://freesound.org/people/evsecrets/sounds/332271/
+
+brewing.mp3: Philips HD 5400 Coffee Machine Sound Recording by Robhog
+https://freesound.org/people/Robhog/sounds/684744/
+
+rain.mp3: Rain in Munich Westpark by myLoop
+https://freesound.org/people/myLoop/sounds/849800/
+
+Excerpts converted to mono, filtered, loudness adjusted, and crossfaded for looping.
