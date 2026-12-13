@@ -45,6 +45,12 @@
     (is (= session/initial (storage/restore "{:pos [4 3] :deadline 24680 :minutes -1}" now)))))
 
 (deftest sound-mixer
+  (testing "each layer starts silent and can be mixed independently with the café preset"
+    (doseq [[id _] mix/layers]
+      (let [preset (mix/change running :toggle nil nil)
+            adjusted (mix/change preset :level id 34)]
+        (is (zero? (get-in session/initial [:mix id])))
+        (is (= (assoc mix/cafe-preset id 34) (:mix (reload adjusted now)))))))
   (let [with-rain (mix/change running :level :rain 36)
         combined (mix/change with-rain :layer :brewing nil)
         muted (mix/change combined :toggle nil nil)

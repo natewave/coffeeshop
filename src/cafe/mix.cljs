@@ -4,6 +4,8 @@
              [:brewing "Coffee brewing"]
              [:rain "Soft rain"]
              [:fireplace "Fireplace"]
+             [:birds "Forest birds"]
+             [:traffic "Distant city traffic"]
              [:room "Room tone"]])
 
 (def defaults (zipmap (map first layers) (repeat 0)))
