@@ -144,9 +144,24 @@
       (rect c light (+ px 1) (- y h) 6 1))))
 
 (defn chalkboard [c]
-  (box c ink 249 17 62 38)
-  (rect c oak 251 19 58 34)
-  (rect c "#263c37" 252 20 56 32)
+  (box c ink 249 4 62 51)
+  (rect c oak 251 6 58 47)
+  (rect c "#263c37" 252 7 56 45)
+  (rect c "#406052" 252 7 56 13)
+  (rect c oak 252 20 56 1)
+  (doseq [x [255 304]]
+    (rect c light (dec x) 13 3 1)
+    (rect c light x 12 1 3))
+  ;; Re:nizar
+  (sprite c 260 10 {\x cream}
+          ["xxxx. ..... . ..... .x. ..... ..... ...."
+           "x...x ..... . ..... ... ..... ..... ...."
+           "x...x .xxx. x x.xx. xx. xxxxx .xxx. x.xx"
+           "xxxx. x...x . xx..x .x. ...x. ....x xx.."
+           "x.x.. xxxxx . x...x .x. ..x.. .xxxx x..."
+           "x..x. x.... x x...x .x. .x... x...x x..."
+           "x...x .xxxx . x...x xxx xxxxx .xxxx x..."])
+  ;; COFFEE
   (sprite c 263 24 {\x cream}
           ["xxx..xxx..xxxx.xxxx.xxxx.xxxx"
            "x....x.x..x....x....x....x..."

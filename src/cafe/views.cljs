@@ -46,7 +46,7 @@
 
 (defn header [{:keys [sound?]}]
   [:header
-   [:h1.tile [:img {:src "./cup.svg" :alt ""}] "Slowbrew"]
+   [:h1.tile [:img {:src "./cup.svg" :alt ""}] "Re:nizar"]
    [:nav {:aria-label "Café controls"}
     [:button.tile.sound {:on-click #(rf/dispatch [:dialog :sounds]) :data-playing sound?
                          :aria-label "Sound mixer" :aria-haspopup "dialog" :title "Sound mixer"}
@@ -114,7 +114,7 @@
     (fn []
       [:canvas
        {:ref connect
-        :aria-label "Slowbrew café. Walk with arrow keys or tap the floor. Select a plus to sit."
+        :aria-label "Re:nizar café. Walk with arrow keys or tap the floor. Select a plus to sit."
         :on-pointer-down
         (fn [e]
           (let [canvas (.-currentTarget e)]
@@ -205,7 +205,7 @@
 
 (defn help []
   [:<>
-   [:h2 "Welcome to Slowbrew"]
+   [:h2 "Welcome to Re:nizar"]
    [:p "Walk with WASD, the arrow keys, or a tap on the floor. Tap a + to sit, or press E next to an open chair."]
    [:p "On narrow screens, swipe across the room to explore. Tap Center to find yourself. Use the exit button or press E to stand up."]
    [:p "Choose a focus timer. Open Sounds to layer café and outdoor ambience with jazz, lo-fi beats or ambient piano. Picking a new track keeps your other sounds playing."]

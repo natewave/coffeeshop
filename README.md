@@ -1,4 +1,4 @@
-# Slowbrew
+# Re:nizar
 
 A single-player focus café built with ClojureScript, re-frame, Reagent and Canvas.
 The room and sprites are drawn locally. Audio uses bundled [CC0 recordings and original

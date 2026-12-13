@@ -1,4 +1,4 @@
-Slowbrew ambience — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+Re:nizar ambience — CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
 
 chatter.mp3: Cafe ambient sound.mp3 by evsecrets
 https://freesound.org/people/evsecrets/sounds/332271/
@@ -20,7 +20,7 @@ https://freesound.org/people/soundofsong/sounds/640635/
 
 Excerpts converted to mono, filtered, loudness adjusted, and crossfaded for looping.
 
-Slowbrew music — original instrumental loops
+Re:nizar music — original instrumental loops
 
 jazz.mp3: Soft instrumental jazz, 86 BPM
 lofi.mp3: Lo-fi beats, 76 BPM
