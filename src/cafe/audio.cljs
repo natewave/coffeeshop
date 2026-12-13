@@ -48,7 +48,7 @@
 
 (defn recording! [ctx id channel report]
   (report id :loading)
-  (-> (js/fetch (str "/audio/" (name id) ".mp3"))
+  (-> (js/fetch (str "./audio/" (name id) ".mp3"))
       (.then #(if (.-ok %) (.arrayBuffer %) (js/Promise.reject (.-status %))))
       (.then #(.decodeAudioData ctx %))
       (.then (fn [buffer]

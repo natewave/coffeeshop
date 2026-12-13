@@ -40,7 +40,7 @@
 
 (defn header [{:keys [sound?]}]
   [:header
-   [:h1.tile [:img {:src "/cup.svg" :alt ""}] "Slowbrew"]
+   [:h1.tile [:img {:src "./cup.svg" :alt ""}] "Slowbrew"]
    [:nav {:aria-label "Café controls"}
     [:button.tile.sound {:on-click #(rf/dispatch [:dialog :sounds]) :data-playing sound?
                          :aria-label "Sound mixer" :aria-haspopup "dialog" :title "Sound mixer"}
