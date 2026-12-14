@@ -3,7 +3,8 @@
             [cafe.room :as room]))
 
 (def presets [25 50 90])
-(def initial {:pos room/start :minutes 25 :history [] :sound? false :mix mix/defaults :path []})
+(def initial {:theme :traditional :pos room/start :minutes 25 :history []
+              :sound? false :mix mix/defaults :path []})
 
 (defn remaining [{:keys [deadline paused]} now]
   (if deadline (max 0 (- deadline now)) paused))
