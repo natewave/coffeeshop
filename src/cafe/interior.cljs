@@ -201,8 +201,8 @@
                :fabric "#126467" :piping "#5abb9e"}
    :kyoto {:edge "#775044" :top "#e5bc89" :grain "#c89669" :rim "#ffdda3"
            :fabric "#475874" :piping "#9bb6b1"}
-   :jiufen {:edge "#582938" :top "#be603b" :grain "#943738" :rim "#ffb65e"
-            :fabric "#225557" :piping "#68ab8e"}})
+   :taipei {:edge "#443452" :top "#e9a364" :grain "#c97a56" :rim "#ffdda0"
+            :fabric "#226476" :piping "#64d0bc"}})
 
 (defn bar [c theme]
   (let [{:keys [edge top grain rim]} (finishes theme)]

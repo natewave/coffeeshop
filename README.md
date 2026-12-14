@@ -27,7 +27,7 @@ at the site root for production. Stop the development watcher before building.
 ## Use
 
 - Choose **Traditional**, **Café de Paris**, **Marrakech**, **Kyoto** or
-  **Taipei** on your first visit. Tap the café name at the top left to switch rooms anytime.
+  **Taipei 101** on your first visit. Tap the café name at the top left to switch rooms anytime.
   Your seat, timer and sound mix stay with you. The last café you entered
   opens automatically on your next visit.
 - Walk with WASD, arrow keys, or a tap on the floor. Tap a plus, press E beside a chair,

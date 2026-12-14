@@ -5,13 +5,13 @@
             [cafe.scenes.paris :as paris]
             [cafe.scenes.marrakech :as marrakech]
             [cafe.scenes.kyoto :as kyoto]
-            [cafe.scenes.jiufen :as jiufen]
+            [cafe.scenes.taipei :as taipei]
             [cafe.pixel :refer [ink dark white cream
                                rect box oval pick sprite]]))
 
 (def backgrounds {:traditional interior/background :paris paris/background
                   :marrakech marrakech/background :kyoto kyoto/background
-                  :jiufen jiufen/background})
+                  :taipei taipei/background})
 
 (defn clamp-left [width left]
   (min (- 560 width) (max 0 (js/Math.round left))))
@@ -89,7 +89,8 @@
   (doseq [i (range 27)]
     (rect c "#fffabe99" (+ 50 (pick i 460)) (+ 53 (mod (+ (pick i 145) (quot tick 4)) 145)) 1 1)))
 
-(defn guests [c theme tick]
+(defn room-details [c theme tick]
+  (when (= theme :taipei) (taipei/metro c tick))
   (doseq [p (concat room/seats (keys room/regulars))]
     (let [[px py] (room/point p)] (chair c px py theme)))
   (doseq [[p who] room/regulars]
@@ -106,11 +107,11 @@
   (let [c (.getContext canvas "2d")]
     (.setTransform c 1 0 0 1 (- (quot (.-width canvas) 2) 280) 0)
     ((backgrounds theme) c)
-    (guests c theme 1)))
+    (room-details c theme 1)))
 
 (defn scene [c {:keys [pos path facing theme]} [x y] hover tick]
   (let [seated? (room/seats pos)]
-    (guests c theme tick)
+    (room-details c theme tick)
     (doseq [p path]
       (let [[px py] (room/point p)] (box c "#fff5c9b0" (- px 1) (- py 1) 3 3)))
     (when-not seated?

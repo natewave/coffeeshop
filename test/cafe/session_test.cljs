@@ -17,6 +17,11 @@
     (is (= :traditional (:theme (storage/restore "{:minutes 50}" now))))
     (is (= :traditional (:theme (storage/restore "{:theme :missing}" now))))
     (is (= running (themes/enter running :missing))))
+  (testing "visitors to the former tea house return to Taipei with their timer intact"
+    (let [restored (reload (assoc running :theme :jiufen) now)]
+      (is (= :taipei (:theme restored)))
+      (is (= (:deadline running) (:deadline restored)))
+      (is (= :taipei (:theme (reload restored now))))))
   (testing "every selectable room renders and retains the seat, focus session and sound settings"
     (is (= (set (keys themes/titles)) (set (keys render/backgrounds))))
     (let [db (mix/change running :level :steam 32)]

@@ -16,12 +16,13 @@
 (defn restore [text now]
   (try
     (let [{:keys [pos previous minutes sound? history deadline paused] :as saved} (reader/read-string text)
+          theme (case (:theme saved) :jiufen :taipei (:theme saved))
           levels (if (and (true? sound?) (not (contains? saved :mix)))
                    (assoc mix/defaults :room 70)
                    (mix/restore (:mix saved)))
           seated? (room/seats pos)
           db (cond-> (assoc session/initial :mix levels)
-               (contains? themes/titles (:theme saved)) (assoc :theme (:theme saved))
+               (contains? themes/titles theme) (assoc :theme theme)
                (valid-position? pos) (assoc :pos pos)
                (valid-position? previous) (assoc :previous previous)
                (and (true? sound?) (mix/audible? levels)) (assoc :sound? true)
