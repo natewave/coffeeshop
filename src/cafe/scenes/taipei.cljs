@@ -152,10 +152,20 @@
   (rect c cream 189 87 182 1)
   (rect c mint 190 107 180 1)
   (box c night 263 89 34 16)
-  (sprite c 270 92 {\x mint}
-          [".xx....xxxxx....xx." "xxx...xx...xx..xxx." ".xx...xx...xx...xx."
-           ".xx...xx...xx...xx." ".xx...xx...xx...xx." ".xx...xx...xx...xx."
-           ".xx...xx...xx...xx." ".xx...xx...xx...xx." "xxxx...xxxxx...xxxx"])
+  (sprite c 270 90 {\x mint \s pink}
+          ["......s..s..s......"
+           ".....s..s..s......."
+           "......s..s..s......"
+           "..................."
+           "...xxxxxxxxxxxxx..."
+           "...xx.........xxxx."
+           "...xx.........xx..x"
+           "...xx.........xx..x"
+           "....xx.......xxxxx."
+           ".....xx.....xx....."
+           "......xxxxxxx......"
+           "..................."
+           ".xxxxxxxxxxxxxxxxx."])
   (glow c 280 99 28 "#5cfff13a" "#5cfff100")
   (doseq [x [317 331]] (bubble-tea c x 81))
   (room/plant c 359 81 :small))
