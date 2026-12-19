@@ -40,7 +40,7 @@ function signal(room, guest, { from, to, data }) {
 
 // One directory per origin. All admissions and seat claims are synchronous
 // in this object. Live WebSockets are the source of truth, including after sleep.
-export class Cafe {
+export class CafeSessions {
   constructor(ctx) {
     this.ctx = ctx;
     this.rooms = new Map();

@@ -11,8 +11,8 @@ run_worker_first = ["/api/cafe"]
 
 [[durable_objects.bindings]]
 name = "CAFE"
-class_name = "Cafe"
+class_name = "CafeSessions"
 
 [[migrations]]
-tag = "v1"
-new_sqlite_classes = ["Cafe"]
+tag = "v1-cafe-sessions"
+new_sqlite_classes = ["CafeSessions"]

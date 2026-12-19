@@ -2,7 +2,7 @@
 
 The `coffeeshop` Worker serves the frontend from `public/` and handles
 `/api/cafe` on the same hostname. The root `wrangler.toml` defines both the
-static assets and the `CAFE` binding to the SQLite-backed `Cafe` Durable
+static assets and the `CAFE` binding to the SQLite-backed `CafeSessions` Durable
 Object. One deployment updates both. No Pages project or second Worker is needed.
 
 ## GitHub-connected deployment
@@ -40,6 +40,9 @@ The `workers.dev` route is enabled in `wrangler.toml`; preview URLs are off.
 Check **Settings → Domains & Routes** for the actual URL if using another account.
 
 ### Switching from the two-project setup
+
+The first deployment creates `coffeeshop_CafeSessions` without modifying
+the old `coffeeshop_Cafe` namespace. No manual namespace deletion is needed.
 
 Disable the Git build trigger for `coffeeshop-rooms`. Its old `deploy:rooms`
 script is no longer used. Leave the old deployment in place until the new site
@@ -116,4 +119,4 @@ the browser on the same origin.
   each other’s public IPs. Restrictive NATs, VPNs and firewalls may prevent a
   connection because there is no paid relay fallback.
 - If joining fails, check the `coffeeshop` deployment for `CAFE` bound to
-  `Cafe` in the same Worker. A successful `/api/cafe` WebSocket returns 101.
+  `CafeSessions` in the same Worker. A successful `/api/cafe` WebSocket returns 101.

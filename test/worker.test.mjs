@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { Cafe } from "../worker/cafe.mjs";
+import { CafeSessions } from "../worker/index.mjs";
 
 // Only simulate the Cloudflare socket/attachment boundary. All messages go
 // through the same admission and dispatch handlers as real connections.
@@ -10,7 +10,7 @@ function directory() {
     getWebSockets: () => clients.filter(ws => ws.readyState === 1),
     storage: { setAlarm: async () => {} }
   };
-  let cafe = new Cafe(ctx);
+  let cafe = new CafeSessions(ctx);
   function connect(profile = {}) {
     const ws = {
       readyState: 1,
@@ -30,7 +30,7 @@ function directory() {
   }
   return {
     connect,
-    wake: () => { cafe = new Cafe(ctx); },
+    wake: () => { cafe = new CafeSessions(ctx); },
     expire: () => cafe.alarm()
   };
 }

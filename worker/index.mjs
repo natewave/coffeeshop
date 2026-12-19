@@ -1,4 +1,4 @@
-export { Cafe } from "./cafe.mjs";
+export { CafeSessions } from "./cafe.mjs";
 
 export default {
   fetch(request, env) {
