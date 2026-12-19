@@ -74,22 +74,50 @@
       (.restore c))))
 
 (defn storefronts [c]
-  ;; Vertical 台北 sign and a bubble-tea shop across the tracks.
-  (doseq [[x color] [[149 pink] [411 mint]]]
-    (box c night (- x 11) 13 23 50)
-    (box c color (- x 10) 14 21 48)
-    (box c night (- x 9) 15 19 46)
-    (glow c x 38 38 (str color "55") (str color "00")))
-  (sprite c 142 21 {\x pink}
-          ["......xx......" ".....xx......." "....xx...xx..." "...xx.....xx.."
-           "..xx.......xx." ".xxxxxxxxxxxxx" "............xx" ".............."
-           "..xxxxxxxxxxx." "..xx.......xx." "..xx.......xx." "..xx.......xx."
-           "..xxxxxxxxxxx." "..xx.......xx."])
-  (sprite c 142 40 {\x pink}
-          ["....xx..xx...." "....xx..xx...." "....xx..xx..xx" "....xx..xx.xx."
-           "xxxxxx..xxxx.." "....xx..xxx..." "....xx..xx...." "....xx..xx...."
-           "....xx..xx...." "..xxxx..xx...." "xxx.xx..xx..xx" "....xx..xx..xx"
-           "....xx..xxxxxx" "....xx...xxxx."])
+  ;; Vertical 臺北 sign and a bubble-tea shop across the tracks.
+  (doseq [[x w color] [[136 26 pink] [400 23 mint]]]
+    (box c night x 13 w 50)
+    (box c color (inc x) 14 (- w 2) 48)
+    (box c night (+ x 2) 15 (- w 4) 46)
+    (glow c (+ x (quot w 2)) 38 38 (str color "55") (str color "00")))
+  (sprite c 141 18 {\x pink}
+          [".......xx......."
+           ".xxxxxxxxxxxxxx."
+           ".......xx......."
+           "...xxxxxxxxxx..."
+           "................"
+           "...xxxxxxxxxx..."
+           "...xx......xx..."
+           "...xxxxxxxxxx..."
+           "................"
+           "xxxxxxxxxxxxxxxx"
+           "xx............xx"
+           "xx.xxxxxxxxxx.xx"
+           ".....xx........."
+           "....xx....xx...."
+           "..xxxxxxxxxxx..."
+           ".......xx...xx.."
+           "...xxxxxxxxxx..."
+           ".......xx......."
+           ".......xx......."
+           ".xxxxxxxxxxxxxx."])
+  (sprite c 141 42 {\x pink}
+          [".....xx..xx....."
+           ".....xx..xx....."
+           ".....xx..xx...xx"
+           ".....xx..xx..xx."
+           "xxxxxxx..xx.xx.."
+           ".....xx..xxxx..."
+           ".....xx..xxx...."
+           ".....xx..xx....."
+           ".....xx..xx....."
+           ".....xx..xx....."
+           "....xxx..xx....."
+           "..xxxxx..xx....."
+           "xxx..xx..xx...xx"
+           "x....xx..xx...xx"
+           ".....xx..xx...xx"
+           ".....xx...xxxxx."])
   (line c pink 411 32 416 23 2)
   (rect c mint 403 31 17 2)
   (doseq [x [405 417]] (rect c mint x 34 1 16))
