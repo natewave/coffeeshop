@@ -2,8 +2,16 @@
   (:require [cafe.room :as room]
             [cafe.interior :as interior]
             [cafe.people :as people]
-            [cafe.pixel :refer [ink dark wood oak light white cream
+            [cafe.scenes.paris :as paris]
+            [cafe.scenes.marrakech :as marrakech]
+            [cafe.scenes.kyoto :as kyoto]
+            [cafe.scenes.taipei :as taipei]
+            [cafe.pixel :refer [ink dark white cream
                                rect box oval pick sprite]]))
+
+(def backgrounds {:traditional interior/background :paris paris/background
+                  :marrakech marrakech/background :kyoto kyoto/background
+                  :taipei taipei/background})
 
 (defn clamp-left [width left]
   (min (- 560 width) (max 0 (js/Math.round left))))
@@ -34,19 +42,20 @@
               room/seats)
         (room/tile x y))))
 
-(defn chair [c x y]
-  (oval c "#52253177" x y 12 4)
-  (doseq [i [-8 5]]
-    (rect c ink (+ x i) (- y 18) 4 19)
-    (rect c wood (+ x i 1) (- y 18) 1 18))
-  (box c ink (- x 10) (- y 21) 20 10)
-  (box c oak (- x 8) (- y 20) 16 7)
-  (rect c light (- x 7) (- y 19) 14 1)
-  (rect c wood (- x 8) (- y 15) 16 2)
-  (box c ink (- x 10) (- y 11) 20 10)
-  (box c "#386056" (- x 8) (- y 10) 16 7)
-  (rect c "#69915f" (- x 7) (- y 10) 14 2)
-  (rect c oak (- x 8) (- y 4) 16 1))
+(defn chair [c x y theme]
+  (let [{:keys [edge top rim fabric piping]} (interior/finishes theme)]
+    (oval c "#52253177" x y 12 4)
+    (doseq [i [-8 5]]
+      (rect c ink (+ x i) (- y 18) 4 19)
+      (rect c edge (+ x i 1) (- y 18) 1 18))
+    (box c ink (- x 10) (- y 21) 20 10)
+    (box c top (- x 8) (- y 20) 16 7)
+    (rect c rim (- x 7) (- y 19) 14 1)
+    (rect c edge (- x 8) (- y 15) 16 2)
+    (box c ink (- x 10) (- y 11) 20 10)
+    (box c fabric (- x 8) (- y 10) 16 7)
+    (rect c piping (- x 7) (- y 10) 14 2)
+    (rect c top (- x 8) (- y 4) 16 1)))
 
 (defn marker [c x y hover?]
   (let [fill (if hover? "#357057" white)
@@ -80,19 +89,29 @@
   (doseq [i (range 27)]
     (rect c "#fffabe99" (+ 50 (pick i 460)) (+ 53 (mod (+ (pick i 145) (quot tick 4)) 145)) 1 1)))
 
-(defn scene [c {:keys [pos path facing]} [x y] hover tick]
+(defn room-details [c theme tick]
+  (when (= theme :taipei) (taipei/metro c tick))
+  (doseq [p (concat room/seats (keys room/regulars))]
+    (let [[px py] (room/point p)] (chair c px py theme)))
+  (doseq [[p who] room/regulars]
+    (let [[px py] (room/point p)]
+      (people/character c who px py
+                        (case who :reader [1 0] :student [0 -1] [0 0]) true tick)))
+  (interior/communal c theme)
+  (let [py (+ 137 (if (< (mod tick 67) 6) 1 0))]
+    (box c dark 109 py 12 7)
+    (rect c cream 110 py 5 6)
+    (rect c white 116 py 4 6)))
+
+(defn preview! [canvas theme]
+  (let [c (.getContext canvas "2d")]
+    (.setTransform c 1 0 0 1 (- (quot (.-width canvas) 2) 280) 0)
+    ((backgrounds theme) c)
+    (room-details c theme 1)))
+
+(defn scene [c {:keys [pos path facing theme]} [x y] hover tick]
   (let [seated? (room/seats pos)]
-    (doseq [p (concat room/seats (keys room/regulars))]
-      (let [[px py] (room/point p)] (chair c px py)))
-    (doseq [[p who] room/regulars]
-      (let [[px py] (room/point p)]
-        (people/character c who px py
-                          (case who :reader [1 0] :student [0 -1] [0 0]) true tick)))
-    (interior/communal c)
-    (let [py (+ 137 (if (< (mod tick 67) 6) 1 0))]
-      (box c dark 109 py 12 7)
-      (rect c cream 110 py 5 6)
-      (rect c white 116 py 4 6))
+    (room-details c theme tick)
     (doseq [p path]
       (let [[px py] (room/point p)] (box c "#fff5c9b0" (- px 1) (- py 1) 3 3)))
     (when-not seated?
@@ -118,7 +137,6 @@
         coords (atom (room/point (:pos @state)))]
     (set! (.-width bg) 560)
     (set! (.-height bg) 360)
-    (interior/background (.getContext bg "2d"))
     (letfn [(draw [now]
               (when (> (- now @last-draw) 32)
                 (let [db @state
@@ -131,10 +149,13 @@
                       left (if (and (< w 448) (:pan db))
                              (clamp-left w (:pan db)) follow)
                       tick (if (.-matches reduced) 0 (quot now 135))
-                      image [w h left point @hover tick (:path db)]]
+                      theme (:theme db)
+                      image [theme w h left point @hover tick (:path db)]]
                   (reset! last-draw now)
                   (reset! coords point)
                   (when-not (= image @painted)
+                    (when (not= theme (first @painted))
+                      ((backgrounds theme) (.getContext bg "2d")))
                     (reset! painted image)
                     (when-not (= w (.-width canvas)) (set! (.-width canvas) w))
                     (when-not (= h (.-height canvas)) (set! (.-height canvas) h))

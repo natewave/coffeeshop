@@ -1,12 +1,15 @@
 (ns cafe.mix)
 
-(def categories [[:cafe "Café"] [:outdoors "Outdoors"] [:music "Music"]])
+(def categories [[:cafe "Café"] [:barista "Barista"] [:outdoors "Outdoors"] [:music "Music"]])
 
 (def groups
   {:cafe [[:chatter "Café chatter"]
-          [:brewing "Coffee brewing"]
           [:fireplace "Fireplace"]
           [:room "Room tone"]]
+   :barista [[:brewing "Coffee brewing"]
+             [:steam "Steaming milk"]
+             [:grinding "Grinding beans"]
+             [:cups "Cups & saucers"]]
    :outdoors [[:rain "Soft rain"]
               [:birds "Forest birds"]
               [:traffic "Distant city traffic"]]

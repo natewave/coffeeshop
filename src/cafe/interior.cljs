@@ -192,6 +192,34 @@
     (cup c (+ x dx 4) 80))
   (rect c "#a8b3a1" (+ x 2) 80 35 1))
 
+(def finishes
+  {:traditional {:edge wood :top "#e69046" :grain "#ca703b" :rim light
+                 :fabric "#386056" :piping "#69915f"}
+   :paris {:edge "#874235" :top "#fff1d4" :grain "#debea0" :rim "#e5ab5c"
+           :fabric "#922f40" :piping "#de6661"}
+   :marrakech {:edge "#693542" :top "#b96039" :grain "#913e32" :rim "#f8bd57"
+               :fabric "#126467" :piping "#5abb9e"}
+   :kyoto {:edge "#775044" :top "#e5bc89" :grain "#c89669" :rim "#ffdda3"
+           :fabric "#475874" :piping "#9bb6b1"}
+   :taipei {:edge "#443452" :top "#e9a364" :grain "#c97a56" :rim "#ffdda0"
+            :fabric "#226476" :piping "#64d0bc"}})
+
+(defn bar [c theme]
+  (let [{:keys [edge top grain rim]} (finishes theme)]
+    (rect c ink 189 69 182 12)
+    (rect c rim 189 69 182 2)
+    (people/character c :barista 280 86 [0 0] false 0)
+    (box c "#40233955" 185 95 194 22)
+    (box c ink 187 78 186 34)
+    (rect c edge 189 85 182 25)
+    (box c ink 183 75 194 13)
+    (rect c top 185 76 190 7)
+    (rect c rim 185 82 190 2)
+    (rect c grain 185 84 190 2)
+    (machine c 211)
+    (cup c 263 82)
+    (cup c 294 82)))
+
 (defn counter [c]
   (rect c "#703328" 186 13 188 83)
   (doseq [x (range 187 374 8)]
@@ -201,25 +229,13 @@
     (shelf c x 37)
     (shelf c x 55))
   (doseq [x [186 206 338 363]] (vine c x 8 (+ 10 (pick x 32))))
-  (rect c ink 189 69 182 12)
-  (rect c oak 189 69 182 2)
-  (people/character c :barista 280 86 [0 0] false 0)
-  (box c "#4a2228aa" 185 95 194 22)
-  (box c ink 187 78 186 34)
-  (rect c "#864028" 190 85 180 24)
+  (bar c :traditional)
   (doseq [x (range 191 368 6)]
-    (rect c "#ad5730" x 86 4 21)
-    (rect c "#d97a40" x 87 1 19))
-  (rect c dark 190 87 180 4)
+    (rect c "#ad5730" x 88 4 19)
+    (rect c "#d97a40" x 88 1 18))
+  (rect c dark 190 88 180 3)
   (rect c "#602d28" 190 107 180 3)
-  (box c ink 183 75 194 13)
-  (rect c "#ef9854" 185 76 190 7)
-  (rect c light 185 82 190 2)
-  (rect c wood 185 84 190 2)
-  (machine c 211)
   (plant c 195 81 :small)
-  (cup c 263 82)
-  (cup c 294 82)
   (doseq [x [313 331]]
     (box c ink (- x 7) 77 15 5)
     (box c "#a45a37" (- x 4) 70 9 9)
@@ -243,33 +259,35 @@
     (rect c "#c35837" (+ x dx) (+ y dy) 5 2)
     (rect c "#c35837" (+ x dx 2) (+ y dy -1) 1 4)))
 
-(defn round-table [c x y]
+(defn round-table [c x y theme]
   (oval c "#48212a77" (+ x 3) (+ y 2) 23 8)
   (oval c ink x y 10 4)
   (oval c dark x (dec y) 8 3)
   (rect c ink (- x 3) (- y 14) 7 14)
   (rect c wood (- x 1) (- y 14) 2 13)
-  (doseq [[dy w h color] [[-10 23 12 ink] [-11 22 11 wood] [-14 23 11 ink]
-                           [-14 21 10 light] [-14 20 9 "#e69046"]]]
-    (oval c color x (+ y dy) w h))
-  (doseq [i (range 12)]
-    (rect c (if (even? i) light "#ca703b")
-          (+ x -14 (pick (+ i x) 22)) (+ y -20 (pick (+ i y) 12)) 6 1))
-  (plant c x (- y 16) :small)
+  (let [{:keys [edge top grain rim]} (finishes theme)]
+    (doseq [[dy w h color] [[-10 23 12 ink] [-11 22 11 edge] [-14 23 11 ink]
+                            [-14 21 10 rim] [-14 20 9 top]]]
+      (oval c color x (+ y dy) w h))
+    (doseq [i (range 12)]
+      (rect c (if (even? i) rim grain)
+            (+ x -14 (pick (+ i x) 22)) (+ y -20 (pick (+ i y) 12)) 6 1)))
+  (when (= theme :traditional) (plant c x (- y 16) :small))
   (cup c (- x 11) (- y 9)))
 
-(defn communal [c]
+(defn communal [c theme]
   (box c "#43242688" 339 168 108 30)
   (doseq [x [346 432]]
     (rect c ink x 165 7 29)
     (rect c wood (+ x 1) 165 3 27))
   (box c ink 337 148 110 38)
-  (rect c wood 339 150 106 34)
-  (doseq [y (range 150 180 6)]
-    (rect c "#e5954c" 339 y 106 5)
-    (rect c "#fbb764" 340 y 104 1)
-    (doseq [i (range 7)] (rect c oak (+ 340 (pick (+ y i) 94)) (+ y 3) 8 1)))
-  (rect c light 339 179 106 2)
+  (let [{:keys [edge top grain rim]} (finishes theme)]
+    (rect c edge 339 150 106 34)
+    (doseq [y (range 150 180 6)]
+      (rect c top 339 y 106 5)
+      (rect c rim 340 y 104 1)
+      (doseq [i (range 7)] (rect c grain (+ 340 (pick (+ y i) 94)) (+ y 3) 8 1)))
+    (rect c rim 339 179 106 2))
   (plant c 392 166 :small)
   (cup c 375 159)
   (cup c 437 175)
@@ -359,8 +377,8 @@
   (doseq [x [89 161 402 469]] (plant c x 91 :small))
   (rug c 114 179 136 50)
   (rug c 324 128 136 96)
-  (round-table c 136 148)
-  (round-table c 184 212)
+  (round-table c 136 148 :traditional)
+  (round-table c 184 212 :traditional)
   (doseq [x [8 24 40 520 536 552] y [170 196 212]]
     (plant c x y :large))
   (foreground c)

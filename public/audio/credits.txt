@@ -6,6 +6,15 @@ https://freesound.org/people/evsecrets/sounds/332271/
 brewing.mp3: Philips HD 5400 Coffee Machine Sound Recording by Robhog
 https://freesound.org/people/Robhog/sounds/684744/
 
+steam.mp3: espresso milk foamer low.WAV by Lynnjamin
+https://freesound.org/people/Lynnjamin/sounds/671560/
+
+grinding.mp3: Coffee Beans in Grinder + Grinding by Sounds_by_Cois
+https://freesound.org/people/Sounds_by_Cois/sounds/553924/
+
+cups.mp3: teacup set down-1 by nikerk
+https://freesound.org/people/nikerk/sounds/764771/
+
 rain.mp3: Rain in Munich Westpark by myLoop
 https://freesound.org/people/myLoop/sounds/849800/
 
@@ -18,7 +27,8 @@ https://freesound.org/people/Magnesus/sounds/723913/
 traffic.mp3: traffic ambience at night.wav by soundofsong
 https://freesound.org/people/soundofsong/sounds/640635/
 
-Excerpts converted to mono, filtered, loudness adjusted, and crossfaded for looping.
+Excerpts converted to mono, filtered and loudness adjusted. Barista sounds
+are short, faded clips; continuous ambience is crossfaded for looping.
 
 Re:nizar music — original instrumental loops
 

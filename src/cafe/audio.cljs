@@ -7,9 +7,11 @@
   (when-let [ctx (:ctx @output)] (= "running" (.-state ctx))))
 
 (defn dispose! []
-  (when-let [{:keys [ctx clinks timeout]} @output]
+  (when-let [{:keys [ctx timer playing timeout]} @output]
     (reset! output nil)
-    (js/clearInterval clinks)
+    (js/clearTimeout timer)
+    (when-let [source (:source playing)]
+      (set! (.-onended source) nil))
     (js/clearTimeout timeout)
     (set! (.-onstatechange ctx) nil)
     (when-not (= "closed" (.-state ctx))
@@ -38,25 +40,61 @@
     (.start lfo)
     (.start source)))
 
-(defn clink! [ctx destination]
-  (let [pitch (+ 650 (rand 480))]
-    (doseq [offset [0 0.16] harmonic [1 2.7]]
-      (let [tone (.createOscillator ctx)
-            gain (.createGain ctx)
-            t (+ (.-currentTime ctx) offset)]
-        (set! (.. tone -frequency -value) (* pitch harmonic))
-        (.setValueAtTime (.-gain gain) (/ 0.025 harmonic) t)
-        (.exponentialRampToValueAtTime (.-gain gain) 0.0001 (+ t 0.35))
-        (-> tone (.connect gain) (.connect destination))
-        (.start tone t)
-        (.stop tone (+ t 0.36))))))
-
 (defn room-tone! [ctx channel]
   (doseq [[hz volume rate] [[195 0.67 0.18] [365 0.29 0.37] [730 0.13 0.69] [2200 0.035 0.08]]]
-    (noise! ctx channel hz volume rate))
-  (js/setInterval #(when (and (= "running" (.-state ctx))
-                              (> (.. channel -gain -value) 0.001) (< (rand) 0.52))
-                     (clink! ctx channel)) 7400))
+    (noise! ctx channel hz volume rate)))
+
+;; Seconds after the previous clip of this kind ends. First plays have a
+;; shorter lead-in so a new selection is audible without waiting a minute.
+(def intervals {:brewing [32 64] :steam [45 88] :grinding [65 120] :cups [18 46]})
+
+(defn between [[lo hi]] (+ lo (rand (- hi lo))))
+
+(defn source! [ctx channel buffer loop?]
+  (let [source (.createBufferSource ctx)]
+    (set! (.-buffer source) buffer)
+    (set! (.-loop source) loop?)
+    (.connect source channel)
+    source))
+
+(declare schedule!)
+
+(defn play-clip! [id]
+  (let [{:keys [ctx channels clips]} @output
+        source (source! ctx (channels id) (clips id) false)]
+    (swap! output assoc :playing {:id id :source source})
+    (set! (.-onended source)
+          (fn []
+            (.disconnect source)
+            (let [now (.-currentTime ctx)]
+              (swap! output assoc :playing nil :after (+ now (between [5 12])))
+              (when (get-in @output [:due id])
+                (swap! output assoc-in [:due id] (+ now (between (intervals id)))))
+              (schedule!))))
+    (.start source)))
+
+;; A single wake-up and a single in-flight source for the whole bar.
+;; Keep deadlines on the audio clock, including across suspended tabs.
+(defn schedule! []
+  (let [{:keys [ctx clips levels playing timer due after]} @output
+        now (.-currentTime ctx)
+        pending (into {} (for [id (keys clips) :when (pos? (get levels id 0))]
+                           [id (or (get due id) (+ now (between [0.6 3.5])))]))]
+    (js/clearTimeout timer)
+    (swap! output assoc :due pending :timer nil)
+    (when (and playing (not (pending (:id playing))))
+      ;; A suspended context may defer onended until after the next unmute.
+      (let [source (:source playing)]
+        (set! (.-onended source) nil)
+        (.stop source)
+        (.disconnect source)
+        (swap! output assoc :playing nil)))
+    (when (and (seq pending) (not (:playing @output)))
+      (let [id (apply min-key pending (keys pending))
+            wait (- (max (or after 0) (pending id)) now)]
+        (if (pos? wait)
+          (swap! output assoc :timer (js/setTimeout schedule! (max 50 (* 1000 wait))))
+          (play-clip! id))))))
 
 (defn recording! [ctx id channel report]
   (report id :loading)
@@ -65,12 +103,11 @@
       (.then #(.decodeAudioData ctx %))
       (.then (fn [buffer]
                (when (identical? channel (get-in @output [:channels id]))
-                 (let [source (.createBufferSource ctx)]
-                   (set! (.-buffer source) buffer)
-                   (set! (.-loop source) true)
-                   (.connect source channel)
-                   (.start source)
-                   (report id :ready)))))
+                 (if (intervals id)
+                   (do (swap! output assoc-in [:clips id] buffer)
+                       (schedule!))
+                   (.start (source! ctx channel buffer true)))
+                 (report id :ready))))
       (.catch (fn [_]
                 ;; A fetch from a discarded context must not remove its replacement.
                 (when (identical? channel (get-in @output [:channels id]))
@@ -84,7 +121,7 @@
     (.connect channel (:master @output))
     (swap! output assoc-in [:channels id] channel)
     (if (= id :room)
-      (swap! output assoc :clinks (room-tone! ctx channel))
+      (room-tone! ctx channel)
       (recording! ctx id channel report))
     channel))
 
@@ -134,6 +171,7 @@
       (when (= "closed" (.-state ctx)) (dispose!)))
     (when (and enabled? (not @output)) (open! report))
     (when-let [{:keys [ctx master]} @output]
+      (swap! output assoc :levels (if enabled? levels {}))
       (if enabled?
         (let [unmuting? (not (:enabled? @output))]
           (swap! output assoc :enabled? true)
@@ -149,7 +187,8 @@
                   (.setValueAtTime gain 0 now))
                 (.setTargetAtTime gain (* 0.005 level) now 0.035))))
           (set! (.. master -gain -value) 1))
-        (mute! ctx master report)))
+        (mute! ctx master report))
+      (schedule!))
     (catch :default _
       (dispose!)
       (when enabled? (report :master :blocked)))))

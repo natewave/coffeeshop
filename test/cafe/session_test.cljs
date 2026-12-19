@@ -4,12 +4,33 @@
             [cafe.room :as room]
             [cafe.session :as session]
             [cafe.storage :as storage]
+            [cafe.themes :as themes]
             [cafe.render :as render]))
 
 (def now 1818181818181)
 (def seated (assoc session/initial :pos [-3 0]))
 (def running (session/transition seated :start now))
 (defn reload [db t] (storage/restore (pr-str (storage/snapshot db)) t))
+
+(deftest choosing-a-cafe
+  (testing "old saves and unknown cafés keep the original interior"
+    (is (= :traditional (:theme (storage/restore "{:minutes 50}" now))))
+    (is (= :traditional (:theme (storage/restore "{:theme :missing}" now))))
+    (is (= running (themes/enter running :missing))))
+  (testing "visitors to the former tea house return to Taipei with their timer intact"
+    (let [restored (reload (assoc running :theme :jiufen) now)]
+      (is (= :taipei (:theme restored)))
+      (is (= (:deadline running) (:deadline restored)))
+      (is (= :taipei (:theme (reload restored now))))))
+  (testing "every selectable room renders and retains the seat, focus session and sound settings"
+    (is (= (set (keys themes/titles)) (set (keys render/backgrounds))))
+    (let [db (mix/change running :level :steam 32)]
+      (doseq [{:keys [id]} themes/choices]
+        (let [entered (themes/enter (assoc db :dialog :cafes :pan 42) id)]
+          (is (nil? (:dialog entered)))
+          (is (nil? (:pan entered)))
+          (is (= (assoc (storage/snapshot db) :theme id)
+                 (storage/snapshot (reload entered now)))))))))
 
 (deftest focus-lifecycle
   (is (= session/initial (session/transition session/initial :start now)))
@@ -82,10 +103,12 @@
 (deftest mixer-categories
   (let [levels (assoc mix/cafe-preset :birds 25 :piano 30)
         ids (map first mix/layers)]
-    (is (= #{:chatter :brewing :fireplace :room :rain :birds :traffic :jazz :lofi :piano}
+    (is (= #{:chatter :brewing :steam :grinding :cups :fireplace :room
+             :rain :birds :traffic :jazz :lofi :piano}
            (set ids)))
     (is (= (count ids) (count (distinct ids))))
-    (is (= 2 (mix/selected-count levels :cafe)))
+    (is (= 1 (mix/selected-count levels :cafe)))
+    (is (= 1 (mix/selected-count levels :barista)))
     (is (= 1 (mix/selected-count levels :outdoors)))
     (is (= 1 (mix/selected-count levels :music)))
     (is (zero? (mix/selected-count mix/defaults :music)))))

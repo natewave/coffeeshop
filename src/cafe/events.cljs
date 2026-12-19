@@ -4,6 +4,7 @@
             [cafe.mix :as mix]
             [cafe.room :as room]
             [cafe.storage :as storage]
+            [cafe.themes :as themes]
             [cafe.session :as session]))
 
 (rf/reg-sub :state (fn [db _] db))
@@ -29,6 +30,9 @@
 
 (rf/reg-event-db :dialog
                  (fn [db [_ dialog]] (assoc db :dialog dialog :path [])))
+
+(rf/reg-event-db :enter [persist]
+                 (fn [db [_ theme]] (themes/enter db theme)))
 
 (rf/reg-event-db :sound-category
                  (fn [db [_ category]] (assoc db :sound-category category)))

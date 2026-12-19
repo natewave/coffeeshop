@@ -4,6 +4,7 @@
             [cafe.mix :as mix]
             [cafe.room :as room]
             [cafe.render :as render]
+            [cafe.themes :as themes]
             [cafe.session :as session]))
 
 (def icons
@@ -11,6 +12,9 @@
    :volume "M11 5 6 9H3v6h3l5 4z M15 9q3 3 0 6 M18 5q7 7 0 14"
    :chatter "M5 4h11q3 0 3 3v6q0 3-3 3h-6l-6 4v-5q-2-1-2-3V7q0-3 3-3z M6 9h.1m4 0h.1m4 0h.1 M22 10v8q0 2-2 2h-7"
    :brewing "M3 9h14v6q0 6-7 6t-7-6z M17 10h2a3 3 0 0 1 0 6h-2 M6 2v3m4-3v3m4-3v3"
+   :steam "M7 3c-3 3 3 4 0 7m5-8c-3 3 3 4 0 7m5-6c-3 3 3 4 0 7 M4 13h13l-1 8H7z M17 14h2a3 3 0 0 1-2 6h-1"
+   :grinding "M6 3h12l-2 6H8z M5 10h14v11H5z M5 14h14 M11 17h2"
+   :cups "M5 8h12v3a6 6 0 0 1-6 6 6 6 0 0 1-6-6z M17 9h2a2.5 2.5 0 0 1 0 5h-2 M2 18q10 5 20 0"
    :rain "M6 14a4 4 0 1 1 0-8 6 6 0 0 1 11.5 1A3.5 3.5 0 0 1 18 14 M8 13l-2 6m7-4-2 6m7-5-1 3"
    :fireplace "M12 22a8 8 0 0 1-8-8c0-3 1-5 3-7 0 2 1 3 2 4 3-3 3-6 2-9 5 3 9 8 9 12a8 8 0 0 1-8 8z M12 22a3 3 0 0 1-3-3c0-2 2-3 3-6 1 3 3 4 3 6a3 3 0 0 1-3 3z"
    :birds "M21 7l-3 1c0 7-4 11-11 11H2l5-5 5-9a4 4 0 0 1 7 0z M15 6h.2 M7 14l6-3 M10 19l-1 3m5-4 1 3"
@@ -25,6 +29,9 @@
    :expand "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"
    :chair "M6 13V5q0-2 2-2h8q2 0 2 2v8 M4 16v-3q0-2 2-2h12q2 0 2 2v3z M6 16v5 M18 16v5"
    :up "m6 15 6-6 6 6"
+   :down "m6 9 6 6 6-6"
+   :check "m4 12 5 5L20 6"
+   :arrow "M4 12h16m-7-7 7 7-7 7"
    :close "M6 6l12 12M18 6 6 18"
    :play "M7 4l13 8-13 8z"
    :pause "M8 5v14M16 5v14"
@@ -44,9 +51,15 @@
     (.exitFullscreen js/document)
     (.requestFullscreen (.-documentElement js/document))))
 
-(defn header [{:keys [sound?]}]
+(defn header [{:keys [sound? theme]}]
   [:header
-   [:h1.tile [:img {:src "./cup.svg" :alt ""}] "Re:nizar"]
+   [:h1
+    [:button.tile.cafe-switch {:aria-haspopup "dialog" :title "Choose your café"
+                               :aria-label (str "Choose your café, currently " (themes/titles theme))
+                               :on-click #(rf/dispatch [:dialog :cafes])}
+     [:img {:src "./cup.svg" :alt ""}]
+     [:span "Re:nizar" [:span.current (themes/titles theme)]]
+     [icon :down]]]
    [:nav {:aria-label "Café controls"}
     [:button.tile.sound {:on-click #(rf/dispatch [:dialog :sounds]) :data-playing sound?
                          :aria-label "Sound mixer" :aria-haspopup "dialog" :title "Sound mixer"}
@@ -95,8 +108,9 @@
               :or {sound-category :cafe}}]
   [:<>
    [:h2 "Sound mixer"]
-   [:small (if (= sound-category :music)
-             "Pick one track to play alongside your ambience."
+   [:small (case sound-category
+             :music "Pick one track to play alongside your ambience."
+             :barista "These play one at a time, at random intervals."
              "Tap to toggle a sound. Drag to adjust its volume.")]
    [category-picker mix sound-category]
    [:div#sound-layers.layers {:key sound-category :role "group" :aria-label "Sound levels"}
@@ -108,6 +122,21 @@
     [:button.primary {:on-click #(rf/dispatch-sync [:sound :toggle])}
      [icon (if sound? :muted :volume)]
      (cond sound? "Mute all" (mix/audible? mix) "Play mix" :else "Play café mix")]]])
+
+(defn cafes [current]
+  [:<>
+   [:h2 "Choose your café"]
+   [:div.cafes
+    (for [{:keys [id title vibe]} themes/choices]
+      ^{:key id}
+      [:button.postcard {:aria-current (= current id)
+                         :on-click #(rf/dispatch [:enter id])}
+       [:canvas {:aria-hidden true :width 464 :height 222
+                 :ref #(when % (render/preview! % id))}]
+       [:span.caption
+        [:strong title]
+        [icon (if (= current id) :check :arrow)]
+        [:small vibe]]])]])
 
 (defn floor []
   (let [stop (atom nil)
@@ -211,6 +240,7 @@
 (defn help []
   [:<>
    [:h2 "Welcome to Re:nizar"]
+   [:p "Tap the café name to change rooms. Your seat, timer and sound mix come with you."]
    [:p "Walk with WASD, the arrow keys, or a tap on the floor. Tap a + to sit, or press E next to an open chair."]
    [:p "On narrow screens, swipe across the room to explore. Tap Center to find yourself. Use the exit button or press E to stand up."]
    [:p "Choose a focus timer. Open Sounds to layer café and outdoor ambience with jazz, lo-fi beats or ambient piano. Picking a new track keeps your other sounds playing."]
@@ -229,13 +259,14 @@
   (let [close #(rf/dispatch [:dialog nil])]
     [:dialog.tile
      {:ref #(when (and % (not (.-open %))) (.showModal %))
-      :class (when (= dialog :sounds) "mixer")
-      :aria-label (if (= dialog :sounds) "Sound mixer" (name dialog))
+      :class (case dialog :sounds "mixer" :cafes "entrance" nil)
+      :aria-label (case dialog :sounds "Sound mixer" :cafes "Choose your café" (name dialog))
       :on-cancel close
       :on-click #(when (= (.-target %) (.-currentTarget %)) (close))}
      [:div.panel
       [:button.bare.close {:aria-label "Close" :on-click close} [icon :close]]
       (case dialog
+        :cafes [cafes (:theme db)]
         :sounds [mixer db]
         :seats [seats]
         :history [history (:history db)]
@@ -244,7 +275,7 @@
 
 (defn app []
   (let [{:keys [pos dialog volatile? audio-blocked?] :as db} @(rf/subscribe [:state])]
-    [:main
+    [:main {:data-theme (name (:theme db))}
      [floor]
      [header db]
      (when (or volatile? (and audio-blocked? (not dialog)))

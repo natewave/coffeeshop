@@ -26,13 +26,20 @@ at the site root for production. Stop the development watcher before building.
 
 ## Use
 
+- Choose **Traditional**, **Café de Paris**, **Marrakech**, **Kyoto** or
+  **Taipei 101** on your first visit. Tap the café name at the top left to switch rooms anytime.
+  Your seat, timer and sound mix stay with you. The last café you entered
+  opens automatically on your next visit.
 - Walk with WASD, arrow keys, or a tap on the floor. Tap a plus, press E beside a chair,
   or use **Find a seat**. Press E or tap the exit icon to stand.
 - On narrow screens, swipe sideways to explore, and tap **Center** to return to your avatar.
 - Pick 25, 50, or 90 minutes. Only completed sessions go into history.
 - Open **Sounds** (speaker icon) and tap a layer or drag its slider. Switching
   categories keeps your selections playing. Each badge counts selected sounds.
-  - **Café:** chatter, coffee brewing, fireplace and room tone.
+  - **Café:** continuous chatter, fireplace and room tone.
+  - **Barista:** coffee brewing, steaming milk, grinding beans and cups on
+    saucers. These short sounds play one at a time with quiet gaps. Each has
+    its own randomized timing; the sliders only change volume.
   - **Outdoors:** soft rain, forest birds and distant city traffic.
   - **Music:** soft instrumental jazz, lo-fi beats or ambient piano, one track at a time.
 - **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted.
