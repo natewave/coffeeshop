@@ -44,6 +44,43 @@ canvas {
   user-select: none;
   -webkit-user-select: none;
 }
+.floor { position: relative; height: 100%; }
+.nameplates {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  container-type: size;
+  pointer-events: none;
+  user-select: none;
+}
+.nameplate {
+  position: absolute;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font: 850 clamp(13px, 2.1cqh, 18px)/1.25 Nunito, sans-serif;
+  color: #fffbe9;
+  white-space: nowrap;
+}
+.nameplate > * {
+  /* Clamp each line separately so the longer focus time never shifts the name. */
+  position: relative;
+  left: var(--x);
+  translate: clamp(4px - var(--x), -50%, 100cqw - var(--x) - 100% - 4px);
+  max-width: calc(100% - 8px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px .65em;
+  border-radius: 7px;
+  background: #392127;
+  box-shadow: 0 2px 0 #21101366;
+}
+.nameplate:not(.hovered) bdi { max-width: min(7.25em, max(54px, 17cqh)); }
+.nameplate.self bdi, .nameplate.hovered > * { background: #205742; }
+.nameplate.hovered { z-index: 1; }
+.nameplate span { font-variant-numeric: tabular-nums; }
 main::after {
   content: "";
   position: absolute;
@@ -315,6 +352,7 @@ li b { color: var(--accent); }
 button:disabled { opacity: .55; cursor: default; }
 .social-bar, .invite { display: flex; gap: 8px; }
 .social-bar button { padding-inline: 12px; gap: 7px; }
+.social-bar button:only-child, .lobby .primary { white-space: normal; line-height: 1.15; }
 .social-bar [data-live=true] {
   color: var(--paper);
   background: var(--accent);

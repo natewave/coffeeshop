@@ -9,6 +9,8 @@
   {:you "Regular" :reader "Reader" :sipper "Sipper"
    :writer "Writer" :student "Student" :barista "Barista"})
 
+(def public-join-label "Join random public session")
+
 (defn portrait [avatar]
   [:canvas.portrait
    {:width 32 :height 40 :aria-hidden true
@@ -35,7 +37,7 @@
         checking? "Checking for an open seat…"
         (#{"full" "expired"} availability) "Join another open café or start a private session."
         invited? "Pick your name and avatar to take a seat in this café."
-        :else "Focus together at a table for ten. Voice is optional.")]
+        :else "Focus together")]
      [:label {:for "guest-name"} "Username"]
      [:input#guest-name {:value username :required true :max-length 16 :auto-complete "nickname"
                          :placeholder "What should we call you?" :disabled connecting?
@@ -53,8 +55,7 @@
      [:button.primary {:type "submit" :disabled disabled?}
       (cond connecting? "Joining…"
             invited? "Join invited session"
-            (#{"full" "expired"} availability) "Join another session"
-            :else "Join session")]
+            :else public-join-label)]
      [:button.secondary {:type "button" :disabled disabled?
                          :on-click #(rf/dispatch [:join "private"])}
       "Create private session"]

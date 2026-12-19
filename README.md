@@ -31,8 +31,8 @@ integration test and Cloudflare deployment.
 
 ## Use
 
-- Choose a name and avatar. **Join session** finds a public café with space or
-  starts the next one. Each fits ten people, including guests walking around.
+- Choose a name and avatar. **Join random public session** finds a public café
+  with space or starts the next one. Each fits ten people, including guests walking around.
   **Focus solo** works without a server.
 - **Create private session** gives you an invite link. Open the guest count to
   copy it again or leave. Anyone with the link can join until all seats are

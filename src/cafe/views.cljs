@@ -1,6 +1,7 @@
 (ns cafe.views
   (:require [re-frame.core :as rf]
             [re-frame.db :refer [app-db]]
+            [reagent.core :as r]
             [cafe.mix :as mix]
             [cafe.room :as room]
             [cafe.render :as render]
@@ -60,7 +61,7 @@
                   :aria-label (when self "Session guests, invite link and leave")
                   :title (when self "Session guests, invite link and leave")
                   :aria-haspopup "dialog"}
-    [icon :guests] (if self (str (count members) "/" (count room/seats)) "Join session")]
+    [icon :guests] (if self (str (count members) "/" (count room/seats)) social/public-join-label)]
    (when self
      [:button.tile {:on-click #(rf/dispatch [:dialog :circle]) :aria-haspopup "dialog"
                     :data-live (= :live voice-state)
@@ -158,48 +159,60 @@
         [icon (if (= current id) :check :arrow)]
         [:small vibe]]])]])
 
+(defn nameplate-layer [labels]
+  [:div.nameplates
+   (for [{:keys [id name me? x bottom focus]} @labels]
+     ^{:key (or id "solo")}
+     [:div.nameplate {:class (cond focus "hovered" me? "self")
+                      :style {"--x" (str x "cqw") :bottom (str bottom "%")}}
+      (when focus [:span focus])
+      [:bdi name]])])
+
 (defn floor []
   (let [stop (atom nil)
         hover (atom nil)
         drag (atom nil)
+        labels (r/atom [])
         connect (fn [canvas]
                   (when @stop (@stop))
-                  (reset! stop (when canvas (render/animate! canvas app-db hover))))]
+                  (reset! stop (when canvas (render/animate! canvas app-db hover labels))))]
     (fn []
-      [:canvas
-       {:ref connect
-        :aria-label "Re:nizar café. Walk with arrow keys or tap the floor. Select a plus to sit."
-        :on-pointer-down
-        (fn [e]
-          (let [canvas (.-currentTarget e)]
-            (reset! drag nil)
-            (when (= "touch" (.-pointerType e))
-              (reset! hover {:point (render/world-point canvas e)}))
-            (when (and (.-isPrimary e) (< (.-width canvas) 448)
-                       (or (:self @app-db) (not (room/seats (:pos @app-db)))))
-              (.setPointerCapture canvas (.-pointerId e))
-              (reset! drag {:start (.-clientX e) :left (render/camera-left canvas)}))))
-        :on-pointer-cancel #(reset! drag nil)
-        :on-pointer-move
-        (fn [e]
-          (let [canvas (.-currentTarget e)
-                {:keys [start left]} @drag]
-            (if (and start (.-isPrimary e) (pos? (.-buttons e))
-                     (> (abs (- start (.-clientX e))) 8))
-              (let [dx (* (- start (.-clientX e)) (/ (.-width canvas) (.-clientWidth canvas)))]
-                (swap! drag assoc :moved? true)
-                (reset! hover nil)
-                (rf/dispatch [:pan (render/clamp-left (.-width canvas) (+ left dx))]))
-              (let [p (render/target canvas e)
-                    point (render/world-point canvas e)
-                    player (render/under-pointer (room/players @app-db) point)
-                    seat (when-not (or player ((room/occupied @app-db) p)) (room/seats p))]
-                (reset! hover {:seat seat :point point})
-                (set! (.-title canvas) (or (seat-name seat) ""))
-                (set! (.. canvas -style -cursor) (if seat "pointer" "default"))))))
-        :on-pointer-leave #(when-not (= "touch" (.-pointerType %)) (reset! hover nil))
-        :on-click #(when-not (:moved? @drag)
-                     (rf/dispatch [:walk (render/target (.-currentTarget %) %)]))}])))
+      [:div.floor
+       [:canvas
+        {:ref connect
+         :aria-label "Re:nizar café. Walk with arrow keys or tap the floor. Select a plus to sit."
+         :on-pointer-down
+         (fn [e]
+           (let [canvas (.-currentTarget e)]
+             (reset! drag nil)
+             (when (= "touch" (.-pointerType e))
+               (reset! hover {:point (render/world-point canvas e)}))
+             (when (and (.-isPrimary e) (< (.-width canvas) 448)
+                        (or (:self @app-db) (not (room/seats (:pos @app-db)))))
+               (.setPointerCapture canvas (.-pointerId e))
+               (reset! drag {:start (.-clientX e) :left (render/camera-left canvas)}))))
+         :on-pointer-cancel #(reset! drag nil)
+         :on-pointer-move
+         (fn [e]
+           (let [canvas (.-currentTarget e)
+                 {:keys [start left]} @drag]
+             (if (and start (.-isPrimary e) (pos? (.-buttons e))
+                      (> (abs (- start (.-clientX e))) 8))
+               (let [dx (* (- start (.-clientX e)) (/ (.-width canvas) (.-clientWidth canvas)))]
+                 (swap! drag assoc :moved? true)
+                 (reset! hover nil)
+                 (rf/dispatch [:pan (render/clamp-left (.-width canvas) (+ left dx))]))
+               (let [p (render/target canvas e)
+                     point (render/world-point canvas e)
+                     player (render/under-pointer (room/players @app-db) point)
+                     seat (when-not (or player ((room/occupied @app-db) p)) (room/seats p))]
+                 (reset! hover {:seat seat :point point})
+                 (set! (.-title canvas) (or (seat-name seat) ""))
+                 (set! (.. canvas -style -cursor) (if seat "pointer" "default"))))))
+         :on-pointer-leave #(when-not (= "touch" (.-pointerType %)) (reset! hover nil))
+         :on-click #(when-not (:moved? @drag)
+                      (rf/dispatch [:walk (render/target (.-currentTarget %) %)]))}]
+       [nameplate-layer labels]])))
 
 (defn controls [p pan occupied]
   [:div.tile.dock
@@ -292,7 +305,7 @@
      {:ref #(when (and % (not (.-open %))) (.showModal %))
       :class (case dialog :sounds "mixer" :cafes "entrance" nil)
       :aria-label (case dialog :sounds "Sound mixer" :cafes "Choose your café"
-                        :lobby "Join session" :session-menu "Session details"
+                        :lobby "Session options" :session-menu "Session details"
                         :circle "Coffee Circle" (name dialog))
       :on-cancel close
       :on-click #(when (= (.-target %) (.-currentTarget %)) (close))}

@@ -67,19 +67,14 @@
     (rect c plus (- x 3) (- y 31) 7 2)
     (rect c plus (dec x) (- y 34) 2 8)))
 
-(defn label [c x y text highlight?]
-  (set! (.-font c) "900 9px Nunito, sans-serif")
-  (set! (.-textAlign c) "center")
-  (let [w (min (if highlight? 120 58) (+ 9 (js/Math.ceil (.-width (.measureText c text)))))
-        left (- (.. c getTransform -e))
-        start (max left (min (- x (quot w 2)) (- (+ left (.. c -canvas -width)) w)))]
-    (box c (if highlight? "#205742" ink) start (- y 49) w 13)
-    (set! (.-fillStyle c) white)
-    (.fillText c text (+ start (quot w 2)) (- y 39) (- w 6))))
+(defn placed-players [{:keys [self] :as db} point]
+  (mapv (fn [{:keys [id pos] :as player}]
+          (assoc player :point (if (= id self) point (room/point pos))))
+        (room/players db)))
 
 (defn under-pointer [players [x y]]
-  (some (fn [{:keys [pos] :as player}]
-          (let [[cx cy] (room/point pos)]
+  (some (fn [{:keys [point pos] :as player}]
+          (let [[cx cy] (or point (room/point pos))]
             (when (and (<= (abs (- x cx)) (if (< y (- cy 34)) 22 11))
                        (<= (- cy 49) y (+ cy 3)))
               player)))
@@ -88,6 +83,19 @@
 (defn focus-label [player received now]
   (let [seconds (quot (room/focused player received now) 1000)]
     (str "Focused " (quot seconds 60) "m " (mod seconds 60) "s")))
+
+;; Project the same animated coordinates as the sprites into the HTML overlay.
+(defn nameplates [{:keys [self received]} players {:keys [w h left]} hover now]
+  (let [hovered (when (and self received (:point hover))
+                  (under-pointer players (:point hover)))]
+    (vec (for [{:keys [id name point] :as player} players
+               :let [[x y] point]
+               :when (<= left x (+ left w))]
+           {:id id :name name :me? (= id self)
+            :x (* 100 (/ (- x left) w))
+            :bottom (* 100 (/ (+ (- h y) 36) h))
+            :focus (when (and hovered (= id (:id hovered)))
+                     (focus-label player received now))}))))
 
 (defn atmosphere [c tick]
   (doseq [[x y] [[263 74] [125 131] [173 195] [437 168]] i (range 3)]
@@ -112,11 +120,9 @@
     ((backgrounds theme) c)
     (room-details c theme 1)))
 
-(defn scene [c {:keys [pos path facing theme self received] :as db} point hover tick]
-  (let [players (room/players db)
-        occupied (room/occupied db)
-        nearby (room/nearby pos occupied)
-        hovered (when (and self (:point hover)) (under-pointer players (:point hover)))]
+(defn scene [c {:keys [pos path facing theme self] :as db} players hover tick]
+  (let [occupied (room/occupied db)
+        nearby (room/nearby pos occupied)]
     (room-details c theme tick)
     (doseq [p path]
       (let [[px py] (room/point p)] (box c "#fff5c9b0" (- px 1) (- py 1) 3 3)))
@@ -124,23 +130,18 @@
       (doseq [p room/seats :when (not (occupied p))]
         (let [[px py] (room/point p)]
           (marker c px py (or (= p (:seat hover)) (= p nearby))))))
-    (doseq [{:keys [id pos avatar name]} players
-            :let [[x y] (if (= id self) point (room/point pos))
+    (doseq [{:keys [id pos avatar point]} players
+            :let [[x y] point
                   seated? (room/seats pos)]]
       (people/character c (keyword avatar) x y
                         (cond
                           (and seated? (zero? (second pos))) [0 -1]
                           (or seated? (not= id self) (= point (room/point pos))) [0 0]
                           :else (or facing [0 0]))
-                        seated? tick)
-      (label c x y name (= id self)))
-    (when hovered
-      (let [[x y] (room/point (:pos hovered))]
-        (label c x y (:name hovered) true)
-        (label c x (- y 14) (focus-label hovered received (js/Date.now)) true)))
+                        seated? tick))
     (atmosphere c tick)))
 
-(defn animate! [canvas state hover]
+(defn animate! [canvas state hover labels]
   (let [c (.getContext canvas "2d")
         bg (js/document.createElement "canvas")
         reduced (.matchMedia js/window "(prefers-reduced-motion: reduce)")
@@ -164,7 +165,7 @@
                       tick (if (.-matches reduced) 0 (quot now 135))
                       theme (:theme db)
                       image [theme w h left point @hover tick (:path db) (:avatar db)
-                             (:members db) (when @hover (quot now 1000))]]
+                             (:self db) (:members db) (:received db) (when @hover (quot now 1000))]]
                   (reset! last-draw now)
                   (reset! coords point)
                   (when-not (= image @painted)
@@ -175,7 +176,10 @@
                     (when-not (= h (.-height canvas)) (set! (.-height canvas) h))
                     (.setTransform c 1 0 0 1 (- left) 0)
                     (.drawImage c bg 0 0)
-                    (scene c db point @hover tick))))
+                    (let [players (placed-players db point)
+                          tags (nameplates db players {:w w :h h :left left} @hover (js/Date.now))]
+                      (scene c db players @hover tick)
+                      (when-not (= tags @labels) (reset! labels tags))))))
               (reset! frame (js/requestAnimationFrame draw)))]
       (draw (js/performance.now))
       #(js/cancelAnimationFrame @frame))))
