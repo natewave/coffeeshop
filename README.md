@@ -35,7 +35,10 @@ at the site root for production. Stop the development watcher before building.
   - **Café:** chatter, coffee brewing, fireplace and room tone.
   - **Outdoors:** soft rain, forest birds and distant city traffic.
   - **Music:** soft instrumental jazz, lo-fi beats or ambient piano, one track at a time.
-- **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted
-  and, if enabled, resumes on the next interaction after reload.
+- **Mute all** keeps your settings; **Reset** clears the mix. Sound starts muted.
+- If playback is interrupted, the café tries to resume your mix when you return
+  to the tab. If your browser requires a tap, choose **Resume sound**. After a
+  reload, an enabled mix starts on your first interaction. Use **Retry** if an
+  individual sound fails to load.
 - `localStorage` key `slowbrew.v1` holds your position, preferences, active timer and
   last 50 completed sessions for this origin. Clearing site data resets the café.

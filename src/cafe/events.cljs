@@ -38,17 +38,18 @@
              (audio/play! enabled? levels #(rf/dispatch [:audio-status %1 %2]))))
 
 (rf/reg-event-db
- :audio-status [persist]
+ :audio-status
  (fn [db [_ id status]]
    (if (= id :master)
-     (assoc db :audio-error? true :sound? false)
+     ;; Browser interruptions are temporary, not a request to mute the saved mix.
+     (assoc db :audio-blocked? (and (:sound? db) (= status :blocked)))
      (assoc-in db [:audio-status id] status))))
 
 (rf/reg-event-fx
  :sound [persist]
  (fn [{:keys [db]} [_ action id value]]
    (let [next (mix/change db action id value)]
-     {:db (dissoc next :audio-error?)
+     {:db (dissoc next :audio-blocked?)
       :play-mix [(:sound? next) (:mix next)]})))
 
 (rf/reg-event-db :minutes [persist]

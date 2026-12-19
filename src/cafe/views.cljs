@@ -63,15 +63,16 @@
      [:button.layer-toggle {:aria-label label :aria-pressed active?
                             :on-click #(rf/dispatch-sync [:sound :layer id])}
       [:span.layer-icon [icon id]] label]
-     [:span.level (cond
-                    (and active? (= :failed status)) "Unavailable"
-                    (and active? (= :loading status)) "Loading…"
-                    active? (str level "%")
-                    :else "Off")]
+     (if (and active? (= :failed status))
+       [:button.bare {:aria-label (str "Retry " label)
+                      :on-click #(rf/dispatch-sync [:sound :restore])} "Retry"]
+       [:span.level (cond
+                      (and active? (= :loading status)) "Loading…"
+                      active? (str level "%")
+                      :else "Off")])
      [:input {:type "range" :min 0 :max 100 :step 1 :value level
               :style {"--level" (str level "%")}
               :aria-label (str label " volume") :aria-valuetext (str level "%")
-              :on-pointer-up #(when (:sound? @app-db) (rf/dispatch-sync [:sound :restore]))
               :on-change #(rf/dispatch-sync [:sound :level id (.. % -target -valueAsNumber)])}]]))
 
 (defn category-picker [levels selected]
@@ -86,7 +87,11 @@
       label
       (when (pos? n) [:span.count n])])])
 
-(defn mixer [{:keys [mix sound? audio-status audio-error? sound-category]
+(defn resume-sound []
+  [:button.primary {:on-click #(rf/dispatch-sync [:sound :restore])}
+   [icon :volume] "Resume sound"])
+
+(defn mixer [{:keys [mix sound? audio-status audio-blocked? sound-category]
               :or {sound-category :cafe}}]
   [:<>
    [:h2 "Sound mixer"]
@@ -96,8 +101,8 @@
    [category-picker mix sound-category]
    [:div#sound-layers.layers {:key sound-category :role "group" :aria-label "Sound levels"}
     (for [[id label] (mix/groups sound-category)]
-      ^{:key id} [layer id label (mix id) (get audio-status id)])]
-   (when audio-error? [:small {:role "alert"} "Audio unavailable. Try playing again."])
+      ^{:key id} [layer id label (mix id) (when sound? (get audio-status id))])]
+   (when audio-blocked? [resume-sound])
    [:div.actions
     [:button.bare {:on-click #(rf/dispatch-sync [:sound :reset])} "Reset"]
     [:button.primary {:on-click #(rf/dispatch-sync [:sound :toggle])}
@@ -238,12 +243,13 @@
         [confirm-end dialog])]]))
 
 (defn app []
-  (let [{:keys [pos dialog volatile? audio-error?] :as db} @(rf/subscribe [:state])]
+  (let [{:keys [pos dialog volatile? audio-blocked?] :as db} @(rf/subscribe [:state])]
     [:main
      [floor]
      [header db]
-     (when (or volatile? audio-error?)
+     (when (or volatile? (and audio-blocked? (not dialog)))
        [:div.tile.notice {:role "status"}
-        (if volatile? "Storage unavailable. Progress won’t be saved." "Sound is unavailable.")])
+        (when volatile? "Storage unavailable. Progress won’t be saved.")
+        (when (and audio-blocked? (not dialog)) [resume-sound])])
      [:footer (if (room/seats pos) [timer db] [controls pos (:pan db)])]
      (when dialog [modal db])]))

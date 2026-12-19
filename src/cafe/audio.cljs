@@ -3,6 +3,18 @@
 ;; One shared context. Recordings are decoded only when first selected.
 (defonce output (atom nil))
 
+(defn running? []
+  (when-let [ctx (:ctx @output)] (= "running" (.-state ctx))))
+
+(defn dispose! []
+  (when-let [{:keys [ctx clinks timeout]} @output]
+    (reset! output nil)
+    (js/clearInterval clinks)
+    (js/clearTimeout timeout)
+    (set! (.-onstatechange ctx) nil)
+    (when-not (= "closed" (.-state ctx))
+      (.catch (.close ctx) (fn [_] nil)))))
+
 (defn noise! [ctx destination frequency level rate]
   (let [length (* 8 (.-sampleRate ctx))
         buffer (.createBuffer ctx 1 length (.-sampleRate ctx))
@@ -52,40 +64,124 @@
       (.then #(if (.-ok %) (.arrayBuffer %) (js/Promise.reject (.-status %))))
       (.then #(.decodeAudioData ctx %))
       (.then (fn [buffer]
-               (let [source (.createBufferSource ctx)]
-                 (set! (.-buffer source) buffer)
-                 (set! (.-loop source) true)
-                 (.connect source channel)
-                 (.start source)
-                 (report id :ready))))
+               (when (identical? channel (get-in @output [:channels id]))
+                 (let [source (.createBufferSource ctx)]
+                   (set! (.-buffer source) buffer)
+                   (set! (.-loop source) true)
+                   (.connect source channel)
+                   (.start source)
+                   (report id :ready)))))
       (.catch (fn [_]
-                (.disconnect channel)
-                (swap! output update :channels dissoc id)
-                (report id :failed)))))
+                ;; A fetch from a discarded context must not remove its replacement.
+                (when (identical? channel (get-in @output [:channels id]))
+                  (.disconnect channel)
+                  (swap! output update :channels dissoc id)
+                  (report id :failed))))))
 
 (defn channel! [ctx id report]
   (let [channel (.createGain ctx)]
     (set! (.. channel -gain -value) 0)
-    (.connect channel (.-destination ctx))
+    (.connect channel (:master @output))
     (swap! output assoc-in [:channels id] channel)
     (if (= id :room)
-      (room-tone! ctx channel)
+      (swap! output assoc :clinks (room-tone! ctx channel))
       (recording! ctx id channel report))
     channel))
 
+(defn create-context [] (js/AudioContext.))
+
+(defn open! [report]
+  (let [ctx (create-context)
+        master (.createGain ctx)]
+    (.connect master (.-destination ctx))
+    (reset! output {:ctx ctx :master master :channels {}})
+    (set! (.-onstatechange ctx)
+          (fn []
+            (when (and (identical? ctx (:ctx @output)) (:enabled? @output))
+              (report :master (if (running?) :ready :blocked)))))))
+
+(defn resume! [ctx report]
+  ;; Some browsers leave resume() pending until another user gesture.
+  ;; A later attempt or a deliberate mute supersedes this promise.
+  (let [attempt (js-obj)
+        current? #(identical? attempt (:attempt @output))
+        blocked #(when (and (current?) (not (running?))) (report :master :blocked))
+        done (fn [_]
+               (when (current?)
+                 (js/clearTimeout (:timeout @output))
+                 (swap! output dissoc :attempt :timeout)
+                 (report :master (if (running?) :ready :blocked))))]
+    (js/clearTimeout (:timeout @output))
+    (swap! output assoc :attempt attempt :timeout (js/setTimeout blocked 1000))
+    (.then (.resume ctx) done done)))
+
+(defn mute! [ctx master report]
+  ;; Silence immediately, even if a pending resume wins the race with suspend.
+  (set! (.. master -gain -value) 0)
+  (js/clearTimeout (:timeout @output))
+  (swap! output #(-> % (assoc :enabled? false) (dissoc :attempt :timeout)))
+  (-> (.suspend ctx)
+      (.then (fn []
+               ;; Play can be pressed while the context still reports "running".
+               (when (and (identical? ctx (:ctx @output)) (:enabled? @output)
+                          (= "suspended" (.-state ctx)))
+                 (resume! ctx report))))
+      (.catch (fn [_] nil))))
+
 (defn play! [enabled? levels report]
   (try
-    (when (and enabled? (not @output))
-      (reset! output {:ctx (js/AudioContext.) :channels {}}))
     (when-let [ctx (:ctx @output)]
+      (when (= "closed" (.-state ctx)) (dispose!)))
+    (when (and enabled? (not @output)) (open! report))
+    (when-let [{:keys [ctx master]} @output]
       (if enabled?
-        (do
+        (let [unmuting? (not (:enabled? @output))]
+          (swap! output assoc :enabled? true)
           ;; Resume synchronously in the input gesture, before any fetch on iOS.
-          (when-not (= "running" (.-state ctx))
-            (.catch (.resume ctx) #(report :master :failed)))
+          (when-not (running?) (resume! ctx report))
           (doseq [[id level] levels]
             (when-let [channel (or (get-in @output [:channels id])
                                    (when (pos? level) (channel! ctx id report)))]
-              (.setTargetAtTime (.-gain channel) (* 0.005 level) (.-currentTime ctx) 0.035))))
-        (.catch (.suspend ctx) #(report :master :failed))))
-    (catch :default _ (report :master :failed))))
+              (let [gain (.-gain channel)
+                    now (.-currentTime ctx)]
+                (when unmuting?
+                  (.cancelScheduledValues gain now)
+                  (.setValueAtTime gain 0 now))
+                (.setTargetAtTime gain (* 0.005 level) now 0.035))))
+          (set! (.. master -gain -value) 1))
+        (mute! ctx master report)))
+    (catch :default _
+      (dispose!)
+      (when enabled? (report :master :blocked)))))
+
+(defn check-progress! [ctx active? restore!]
+  ;; WebKit can report "running" with a frozen audio clock after sleep.
+  (let [start (.-currentTime ctx)]
+    (js/setTimeout
+     (fn []
+       (when (and (active?) (identical? ctx (:ctx @output))
+                  (running?) (= start (.-currentTime ctx)))
+         (dispose!)
+         (restore!)))
+     1200)))
+
+(defn listen! [win doc enabled? restore!]
+  (let [probe (atom nil)
+        active? #(and (not (.-hidden doc)) (enabled?))
+        gesture (fn [_]
+                  (when (and (active?) (not (running?))) (restore!)))
+        foreground
+        (fn [_]
+          (js/clearTimeout @probe)
+          ;; On a fresh load wait for input before creating a context.
+          (when (and (active?) @output)
+            (restore!)
+            (when-let [ctx (:ctx @output)]
+              (reset! probe (check-progress! ctx active? restore!)))))
+        listeners [[doc "visibilitychange" foreground] [win "focus" foreground]
+                   [win "pageshow" foreground] [win "online" foreground]
+                   [win "pointerup" gesture] [win "keydown" gesture]]]
+    (doseq [[target event f] listeners] (.addEventListener target event f))
+    (fn []
+      (js/clearTimeout @probe)
+      (doseq [[target event f] listeners] (.removeEventListener target event f)))))
