@@ -6,11 +6,9 @@
     "dev": "shadow-cljs watch app",
     "build": "shadow-cljs release app",
     "test": "shadow-cljs compile test && node target/test.js && node --test test/worker.test.mjs",
-    "dev:rooms": "wrangler dev --config worker/wrangler.toml --local --port 8787 --inspector-port 9230",
-    "dev:pages": "wrangler pages dev --port 8788 --inspector-port 9231",
+    "dev:worker": "wrangler dev --local --port 8788",
     "test:live": "node --test test/live.mjs",
-    "deploy:rooms": "wrangler deploy --config worker/wrangler.toml",
-    "deploy:pages": "wrangler pages deploy public"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/nunito": "^5.2.5",

@@ -2,10 +2,33 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import WebSocket from "ws";
 
-// Run against an otherwise idle local Pages + Durable Object dev pair.
+// Run against an otherwise idle local Worker after building the frontend.
 const origin = "http://localhost:8788";
 
-test("concurrent public overflow and private invites through Pages", { timeout: 20000 }, async t => {
+test("the same Worker serves the frontend and reserves /api/cafe for room requests", async () => {
+  const home = await fetch(origin);
+  assert.equal(home.status, 200);
+  const html = await home.text();
+  assert.match(html, /<title>Re:nizar/);
+  assert.match(html, /src="\.\/js\/main\.js"/);
+  for (const [path, type] of [
+    ["/js/main.js", /javascript/],
+    ["/styles.css", /text\/css/],
+    ["/fonts/nunito.woff2", /font\/woff2/],
+    ["/audio/rain.mp3", /audio\/mpeg/]
+  ]) {
+    const asset = await fetch(origin + path, { method: "HEAD" });
+    assert.equal(asset.status, 200, path);
+    assert.match(asset.headers.get("content-type"), type, path);
+  }
+  assert.equal((await fetch(`${origin}/api/missing`)).status, 404);
+  const api = `${origin}/api/cafe`;
+  assert.equal((await fetch(api, { headers: { Origin: origin } })).status, 426);
+  const foreign = await fetch(api, { method: "POST", headers: { Origin: "https://example.org" } });
+  assert.equal(foreign.status, 403);
+});
+
+test("concurrent public overflow and private invites through the Worker", { timeout: 20000 }, async t => {
   const clients = new Set();
   t.after(() => { for (const ws of clients) ws.terminate(); });
   const join = (mode, room) => new Promise((resolve, reject) => {

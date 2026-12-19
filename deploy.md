@@ -1,17 +1,66 @@
-# Deploy Re:nizar to Cloudflare Pages
+# Deploy Re:nizar to Cloudflare Workers
 
-Use one Cloudflare account with **Pages and Workers Free**. The site and
-`/api/cafe` run on the same `pages.dev` origin. A Pages Function forwards
-WebSocket upgrades and invite checks to a SQLite-backed Durable Object.
-[Pages can bind to a Durable Object but cannot define one](https://developers.cloudflare.com/pages/functions/bindings/#durable-objects),
-so deploy the room Worker first. It has no public `workers.dev` endpoint.
+The `coffeeshop` Worker serves the frontend from `public/` and handles
+`/api/cafe` on the same hostname. The root `wrangler.toml` defines both the
+static assets and the `CAFE` binding to the SQLite-backed `Cafe` Durable
+Object. One deployment updates both. No Pages project or second Worker is needed.
 
-Coffee Circle uses direct browser WebRTC and Cloudflare’s public STUN service.
-There is **no SFU, TURN relay, media subscription or application secret**.
-Static files are free; [Pages Functions](https://developers.cloudflare.com/pages/functions/pricing/)
+## GitHub-connected deployment
+
+In **Workers & Pages → coffeeshop → Settings → Build**, use a **Worker**
+connected to GitHub with these settings:
+
+- Repository: `natewave/coffeeshop`
+- Worker name: `coffeeshop`
+- Production branch: `multiplayer`
+- Root directory: `/` (repository root)
+- Production builds: enabled
+- Non-production branch builds: disabled
+- Build variable: `NODE_VERSION` = `24.22.1`
+
+**Build command** (one line; the Linux build image needs Java for shadow-cljs):
+
+```sh
+curl -fsSL https://corretto.aws/downloads/latest/amazon-corretto-21-x64-linux-jdk.tar.gz -o /tmp/jdk.tar.gz && mkdir -p /tmp/jdk && tar -xzf /tmp/jdk.tar.gz -C /tmp/jdk --strip-components=1 && export JAVA_HOME=/tmp/jdk && export PATH="$JAVA_HOME/bin:$PATH" && npm run build
+```
+
+**Deploy command**:
+
+```sh
+npx wrangler deploy
+```
+
+Cloudflare installs npm dependencies automatically. Leave the non-production
+deploy command unused. Do not set the production deploy command to
+`wrangler preview` or `wrangler pages deploy`.
+
+Push to `multiplayer` or retry the latest build. After the **deploy** step
+succeeds, open [coffeeshop.nisehl.workers.dev](https://coffeeshop.nisehl.workers.dev/).
+The `workers.dev` route is enabled in `wrangler.toml`; preview URLs are off.
+Check **Settings → Domains & Routes** for the actual URL if using another account.
+
+### Switching from the two-project setup
+
+Disable the Git build trigger for `coffeeshop-rooms`. Its old `deploy:rooms`
+script is no longer used. Leave the old deployment in place until the new site
+passes the smoke test below. Then retire the old Worker and any unused Pages
+project. Existing rooms and invite links do not transfer between Workers or
+hostnames. Have guests rejoin on the new URL and share fresh links.
+
+## Staying on Workers Free
+
+Keep the account on **Workers Free**. Matching static files are served directly
+without a Worker invocation. Requests to `/api/cafe`, unmatched paths and
+Durable Object activity are subject to [Workers](https://developers.cloudflare.com/workers/platform/pricing/)
 and [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/)
-have daily limits. On Workers Free, exceeding a limit can interrupt multiplayer
-until the quota resets. Use the Cloudflare dashboard to monitor usage.
+limits. [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/)
+also has a build allowance. Check usage in the dashboard. Free limits can stop
+builds or multiplayer until the quota resets; the repository cannot enforce
+an account's billing plan.
+
+Coffee Circle uses direct WebRTC and Cloudflare’s public STUN service.
+The Worker exchanges signaling messages, not audio. No SFU, TURN relay
+or media subscription is configured.
 
 ## Build and test locally
 
@@ -22,59 +71,36 @@ the repository root. Stop `npm run dev` before a release build.
 npm ci
 npm test
 npm run build
+npx wrangler deploy --dry-run
+npm run dev:worker
 ```
 
-For local multiplayer, start `npm run dev:rooms` in one terminal. Once ready,
-run `npm run dev:pages` in a second. Look for `CAFE` with status `connected`.
 Open **http://localhost:8788**. The shadow-cljs server on port 8080 alone
-does not run Pages Functions. No Cloudflare login is required for local testing.
+does not run the Worker. No Cloudflare login is required for local testing.
+With the Worker running and no local guests, run `npm run test:live` in a
+second terminal to check assets, routing, concurrent matchmaking, full
+invites and seat release.
 
-With both servers running and no other local guests, `npm run test:live` checks
-concurrent matchmaking, full invites and seat release against the actual binding.
+## Optional manual deployment
 
-## First deployment
-
-1. Pick an available Pages project name. Set `PROJECT` below to that name and
-   match `name` in the root `wrangler.toml`. If renaming `coffeeshop-rooms`,
-   change both `name` in `worker/wrangler.toml` and `script_name` in the root
-   config. Keep the `CAFE` binding and the `new_sqlite_classes` migration.
-2. Sign in and verify the target account. If you belong to several, set
-   `CLOUDFLARE_ACCOUNT_ID` to the intended account ID.
+If not using Workers Builds, run the local build and tests above, then:
 
 ```sh
-export PROJECT="your-unique-cafe-name"
 npx wrangler login
 npx wrangler whoami
-npm run deploy:rooms
+npm run deploy
 ```
 
-3. Create a Direct Upload Pages project once. Here `multiplayer` is the
-   production branch. For an existing project skip creation and use its
-   production branch name in the deploy command.
+Alternatively, GitHub Actions runs tests, builds and a Wrangler dry run on
+pushes. It only deploys when manually triggered on `multiplayer`. For that
+option, set the repository secrets `CLOUDFLARE_ACCOUNT_ID` and
+`CLOUDFLARE_API_TOKEN` (account-scoped **Workers Scripts: Edit**). Once the
+workflow is on the default branch, select **Actions → Check café and deploy
+to Cloudflare → Run workflow** and choose `multiplayer`.
 
-```sh
-npx wrangler pages project create "$PROJECT" --production-branch multiplayer
-npm run deploy:pages -- --project-name "$PROJECT" --branch multiplayer
-```
-
-4. Open the HTTPS URL printed by Wrangler. Use the same origin for everyone.
-   Each preview, alias and production hostname has a separate room directory.
-   Uploading just `public/` via drag-and-drop or GitHub Pages omits the Function.
-
-For later releases, repeat the build, tests and both deploy commands. A Worker
-update can disconnect live WebSockets; deploy during a quiet period. Guests
-can rejoin, but session membership and focus totals are not saved across
-disconnects. Their personal timers and history remain in the browser.
-
-## Optional GitHub Actions deployment
-
-After creating the Pages project, add repository secrets `CLOUDFLARE_ACCOUNT_ID`
-and `CLOUDFLARE_API_TOKEN` (account-scoped **Workers Scripts: Edit** and
-**Cloudflare Pages: Edit**) and a repository variable `CLOUDFLARE_PAGES_PROJECT`
-matching `PROJECT`. Never commit tokens. Once the workflow is on the default
-branch, select **Actions → Check café and deploy to Cloudflare → Run workflow**
-and choose the production branch. Pushes only test and build. A manual run
-also updates the shared Worker, even when the Pages branch is a preview.
+Updates can disconnect live WebSockets. Guests can rejoin, but room membership
+and focus totals reset on disconnect. Personal timers and history remain in
+the browser on the same origin.
 
 ## Smoke test
 
@@ -82,12 +108,12 @@ also updates the shared Worker, even when the Pages branch is a preview.
   profiles. Verify the three labels and hover totals. Start, pause and restart
   a focus timer; the room total should exclude the pause.
 - With headphones, join Coffee Circle in two profiles. Only those two should
-  request microphone access and hear each other. Check both mute buttons,
+  request microphone access and hear each other. The third profile must
+  hear no voice chat. Check both mute buttons,
   then leave the Circle and confirm that the mic stops and the seat remains.
 - If voice fails, check HTTPS and microphone permission first. Each caller
   uploads one stream per other caller (at most nine). Direct peers can see
   each other’s public IPs. Restrictive NATs, VPNs and firewalls may prevent a
   connection because there is no paid relay fallback.
-- If joining fails, check **Workers & Pages → your Pages project → Settings →
-  Bindings** for `CAFE` pointing at `Cafe` in `coffeeshop-rooms`. Redeploy
-  Pages after changing bindings. A successful `/api/cafe` WebSocket returns 101.
+- If joining fails, check the `coffeeshop` deployment for `CAFE` bound to
+  `Cafe` in the same Worker. A successful `/api/cafe` WebSocket returns 101.

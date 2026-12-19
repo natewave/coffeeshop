@@ -38,7 +38,7 @@ function signal(room, guest, { from, to, data }) {
   }
 }
 
-// One directory per Pages origin. All admissions and seat claims are synchronous
+// One directory per origin. All admissions and seat claims are synchronous
 // in this object. Live WebSockets are the source of truth, including after sleep.
 export class Cafe {
   constructor(ctx) {
@@ -193,5 +193,3 @@ export class Cafe {
     if (this.clients.size) await this.ctx.storage.setAlarm(now + 60_000);
   }
 }
-
-export default { fetch: () => new Response("Use the Pages binding", { status: 404 }) };

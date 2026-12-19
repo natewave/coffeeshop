@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: coffeeshop-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -30,13 +30,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Deploy rooms and Pages
-        if: github.event_name == 'workflow_dispatch'
+      - run: npx wrangler deploy --dry-run
+      - name: Deploy coffeeshop Worker
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/multiplayer'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
-        run: |
-          : "${PROJECT:?Set CLOUDFLARE_PAGES_PROJECT}"
-          npm run deploy:rooms
-          npm run deploy:pages -- --project-name "$PROJECT" --branch "$GITHUB_REF_NAME"
+        run: npm run deploy

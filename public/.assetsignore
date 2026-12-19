@@ -1,0 +1,3 @@
+# shadow-cljs development files can remain after a local release build.
+/js/cljs-runtime/
+/js/manifest.edn

@@ -1,7 +1,8 @@
 # Re:nizar
 
 A solo or multiplayer focus café built with ClojureScript, re-frame, Reagent
-and Canvas. Cloudflare Pages and a Durable Object coordinate live sessions.
+and Canvas. One Cloudflare Worker serves the site and connects guests to a
+Durable Object for live sessions.
 Optional Coffee Circle voice chat uses direct WebRTC. The room and sprites
 are drawn locally. The sound mixer uses bundled [CC0 recordings and original
 instrumentals](public/audio/credits.txt) with synthesized room tone.
@@ -19,10 +20,10 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ```sh
 npm ci
 npm run build
-npm run dev:rooms
+npm run dev:worker
 ```
 
-Run `npm run dev:pages` in another terminal and open [localhost:8788](http://localhost:8788).
+Open [localhost:8788](http://localhost:8788) for the site and multiplayer API.
 Run `npm test` for client and Worker tests. The first compile downloads JVM dependencies.
 For solo UI development, `npm run dev` serves [localhost:8080](http://localhost:8080).
 Stop the watcher before a release build. See [deploy.md](deploy.md) for the live
