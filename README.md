@@ -1,9 +1,10 @@
 # Re:nizar
 
-A single-player focus café built with ClojureScript, re-frame, Reagent and Canvas.
-The room and sprites are drawn locally. Audio uses bundled [CC0 recordings and original
-instrumentals](public/audio/credits.txt) with synthesized room tone. No accounts, API
-server, analytics or remote assets are required.
+A solo or multiplayer focus café built with ClojureScript, re-frame, Reagent
+and Canvas. Cloudflare Pages and a Durable Object coordinate live sessions.
+Optional Coffee Circle voice chat uses direct WebRTC. The room and sprites
+are drawn locally. The sound mixer uses bundled [CC0 recordings and original
+instrumentals](public/audio/credits.txt) with synthesized room tone.
 
 ## Run
 
@@ -17,17 +18,32 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 ```sh
 npm ci
-npm run dev
+npm run build
+npm run dev:rooms
 ```
 
-Open [localhost:8080](http://localhost:8080). The first compile downloads JVM dependencies.
-Run `npm test` for the ClojureScript tests. Run `npm run build` and serve `public/`
-at the site root for production. Stop the development watcher before building.
+Run `npm run dev:pages` in another terminal and open [localhost:8788](http://localhost:8788).
+Run `npm test` for client and Worker tests. The first compile downloads JVM dependencies.
+For solo UI development, `npm run dev` serves [localhost:8080](http://localhost:8080).
+Stop the watcher before a release build. See [deploy.md](deploy.md) for the live
+integration test and Cloudflare deployment.
 
 ## Use
 
-- Choose **Traditional**, **Café de Paris**, **Marrakech**, **Kyoto** or
-  **Taipei 101** on your first visit. Tap the café name at the top left to switch rooms anytime.
+- Choose a name and avatar. **Join session** finds a public café with space or
+  starts the next one. Each fits ten people, including guests walking around.
+  **Focus solo** works without a server.
+- **Create private session** gives you an invite link. Open the guest count to
+  copy it again or leave. Anyone with the link can join until all seats are
+  taken; the link expires when the last guest leaves.
+- Hover over an avatar to see active focus time across timers since that guest
+  joined. Pauses don't count. Leaving the café resets that total.
+- **Coffee Circle** lists voice participants. Only people who join can talk or
+  listen. Mute your own mic for everyone or another guest just for yourself.
+  Leaving the Circle keeps your seat. Direct calls can reveal your public IP
+  to other callers and may not work on restrictive networks.
+- Tap the café name to choose **Traditional**, **Café de Paris**, **Marrakech**,
+  **Kyoto** or **Taipei 101**. This changes only your view.
   Your seat, timer and sound mix stay with you. The last café you entered
   opens automatically on your next visit.
 - Walk with WASD, arrow keys, or a tap on the floor. Tap a plus, press E beside a chair,

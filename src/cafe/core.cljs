@@ -5,6 +5,7 @@
             [re-frame.db :refer [app-db]]
             [cafe.audio :as audio]
             [cafe.events]
+            [cafe.network :as net]
             [cafe.views :as views]))
 
 (defonce root (delay (dom/create-root (.getElementById js/document "app"))))
@@ -27,12 +28,14 @@
                              (rf/dispatch [:move (directions key)]))))))))
         up #(when (= (first @held) (str/lower-case (.-key %))) (reset! held nil))
         clear #(reset! held nil)
+        leave #(when @net/connection (net/lost! "offline"))
         clock #(when (:deadline @app-db) (rf/dispatch [:clock]))
         stop-audio-listeners (audio/listen! js/window js/document
                                             #(:sound? @app-db)
                                             #(rf/dispatch-sync [:sound :restore]))
         listeners [[js/window "keydown" down] [js/window "keyup" up]
                    [js/window "blur" clear] [js/window "pointerdown" clear]
+                   [js/window "pagehide" leave]
                    [js/document "visibilitychange" clock]]
         ticker (js/setInterval clock 500)
         motion (js/setInterval

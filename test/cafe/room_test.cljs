@@ -3,6 +3,10 @@
             [cafe.room :as room]))
 
 (deftest floor-plan
+  (testing "all ten chairs, including former NPC seats, are available"
+    (is (= 10 (count room/seats)))
+    (is (every? room/seats [[-11 1] [-4 5] [5 1] [9 5]]))
+    (is (nil? (room/nearby [-3 1] #{[-3 0]}))))
   (testing "every open chair is reachable without crossing another chair"
     (doseq [p room/seats]
       (let [path (room/route room/start p)
@@ -12,7 +16,7 @@
         (is (= (last (butlast path)) (:pos (room/stand seated))))
         (is (room/walkable? (:pos (room/stand {:pos p})))))))
   (testing "blocked destinations"
-    (doseq [p (concat room/furniture (keys room/regulars) [[-14 3] [0 -1] [0 7]])]
+    (doseq [p (concat room/furniture [[-14 3] [0 -1] [0 7]])]
       (is (not (room/walkable? p)))
       (is (nil? (room/route room/start p)))))
   (testing "coordinate conversion"

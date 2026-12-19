@@ -2,6 +2,8 @@
   (:require [re-frame.core :as rf]
             [cafe.audio :as audio]
             [cafe.mix :as mix]
+            [cafe.multiplayer :as multiplayer]
+            [cafe.network :as net]
             [cafe.room :as room]
             [cafe.storage :as storage]
             [cafe.themes :as themes]
@@ -21,15 +23,25 @@
                 context
                 (rf/assoc-effect context :persist (storage/snapshot db)))))))
 
-(rf/reg-event-db
+(rf/reg-event-fx
  :init [persist]
  (fn [_ _]
    (let [now (js/Date.now)
-         db (assoc (storage/load-state now) :now now)]
-     db)))
+         db (storage/load-state now)
+         invite (net/invite)]
+     (cond-> {:db (assoc db :now now :username "" :avatar :you :invite invite
+                         :welcome? (= :cafes (:dialog db)) :dialog :lobby)}
+       invite (assoc :check-invite invite)))))
 
-(rf/reg-event-db :dialog
-                 (fn [db [_ dialog]] (assoc db :dialog dialog :path [])))
+(rf/reg-event-db :joined [persist multiplayer/publish]
+                 (fn [db [_ msg mode]] (multiplayer/joined db msg mode)))
+
+(rf/reg-event-db
+ :blocked [persist]
+ (fn [db [_ pos]]
+   (-> db
+       (assoc :pos pos :path [] :dialog :seats)
+       (dissoc :deadline :paused :finished?))))
 
 (rf/reg-event-db :enter [persist]
                  (fn [db [_ theme]] (themes/enter db theme)))
@@ -59,13 +71,13 @@
 (rf/reg-event-db :minutes [persist]
                  (fn [db [_ n]] (assoc db :minutes n :finished? false)))
 
-(rf/reg-event-db :timer [persist]
+(rf/reg-event-db :timer [persist multiplayer/publish]
                  (fn [db [_ action]]
                    (let [now (js/Date.now)]
                      (session/transition (assoc db :now now) action now))))
 
 (rf/reg-event-db
- :clock [persist]
+ :clock [persist multiplayer/publish]
  (fn [db _]
    (let [now (js/Date.now)]
      (session/complete (assoc db :now now) now))))
@@ -73,22 +85,26 @@
 (rf/reg-event-db
  :pan
  (fn [db [_ left]]
-   (if (room/seats (:pos db)) db (assoc db :pan left :path []))))
+   (if (and (not (:self db)) (room/seats (:pos db)))
+     db
+     (assoc db :pan left :path []))))
 
 (rf/reg-event-db
  :walk
  (fn [{:keys [pos] :as db} [_ target]]
-   (if (room/seats pos)
+   (if (or (room/seats pos) ((room/occupied db) target))
      db
      (assoc db :path (or (room/route pos target) []) :dialog nil :pan nil))))
 
 (rf/reg-event-db
- :advance [persist]
+ :advance [persist multiplayer/publish]
  (fn [db _]
-   (if-let [p (first (:path db))] (room/step db p) db)))
+   (if-let [p (first (:path db))]
+     (if ((room/occupied db) p) (assoc db :path [] :dialog :seats) (room/step db p))
+     db)))
 
 (rf/reg-event-db
- :move [persist]
+ :move [persist multiplayer/publish]
  (fn [{:keys [pos] :as db} [_ direction]]
    (let [next (mapv + pos direction)]
      (cond
@@ -98,8 +114,9 @@
 
 (rf/reg-event-fx
  :interact
- (fn [{{:keys [pos]} :db} _]
-   {:dispatch (cond
-                (room/seats pos) [:timer :stand]
-                (room/nearby pos) [:walk (room/nearby pos)]
-                :else [:dialog :seats])}))
+ (fn [{{:keys [pos] :as db} :db} _]
+   (let [seat (room/nearby pos (room/occupied db))]
+     {:dispatch (cond
+                  (room/seats pos) [:timer :stand]
+                  seat [:walk seat]
+                  :else [:dialog :seats])})))

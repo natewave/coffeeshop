@@ -5,15 +5,22 @@
     "postinstall": "node scripts/fonts.mjs",
     "dev": "shadow-cljs watch app",
     "build": "shadow-cljs release app",
-    "test": "shadow-cljs compile test && node target/test.js"
+    "test": "shadow-cljs compile test && node target/test.js && node --test test/worker.test.mjs",
+    "dev:rooms": "wrangler dev --config worker/wrangler.toml --local --port 8787 --inspector-port 9230",
+    "dev:pages": "wrangler pages dev --port 8788 --inspector-port 9231",
+    "test:live": "node --test test/live.mjs",
+    "deploy:rooms": "wrangler deploy --config worker/wrangler.toml",
+    "deploy:pages": "wrangler pages deploy public"
   },
   "dependencies": {
-    "@fontsource/jersey-10": "^5.2.5",
     "@fontsource-variable/nunito": "^5.2.5",
+    "@fontsource/jersey-10": "^5.2.5",
     "react": "18.3.1",
     "react-dom": "18.3.1"
   },
   "devDependencies": {
-    "shadow-cljs": "3.6.0"
+    "shadow-cljs": "3.6.0",
+    "wrangler": "4.176.0",
+    "ws": "8.23.2"
   }
 }

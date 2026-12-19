@@ -1,7 +1,6 @@
 (ns cafe.interior
   (:require [cafe.pixel :refer [ink dark wood oak light cream white pine leaf
-                               rect oval box sprite pick glow]]
-            [cafe.people :as people]))
+                               rect oval box sprite pick glow]]))
 
 (defn boards [c]
   (rect c dark 0 0 560 360)
@@ -208,7 +207,6 @@
   (let [{:keys [edge top grain rim]} (finishes theme)]
     (rect c ink 189 69 182 12)
     (rect c rim 189 69 182 2)
-    (people/character c :barista 280 86 [0 0] false 0)
     (box c "#40233955" 185 95 194 22)
     (box c ink 187 78 186 34)
     (rect c edge 189 85 182 25)

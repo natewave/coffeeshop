@@ -1,0 +1,20 @@
+{
+  "chairs": [
+    {"pos": [-7, 1], "name": "Window table"},
+    {"pos": [-3, 0], "name": "Espresso bar"},
+    {"pos": [3, 0], "name": "Pour-over bar"},
+    {"pos": [-8, 5], "name": "Reading nook"},
+    {"pos": [9, 1], "name": "Sunlit corner"},
+    {"pos": [5, 5], "name": "Communal table"},
+    {"pos": [-11, 1], "name": "Window nook"},
+    {"pos": [-4, 5], "name": "Book club"},
+    {"pos": [5, 1], "name": "Writer’s spot"},
+    {"pos": [9, 5], "name": "Study corner"}
+  ],
+  "blocked": [
+    [-13, -12, 0, 0], [12, 13, 0, 0], [-13, -13, 1, 1], [13, 13, 1, 1],
+    [-13, -13, 5, 5], [13, 13, 5, 5], [-13, -12, 6, 6], [12, 13, 6, 6],
+    [-10, -8, 0, 1], [-7, -5, 4, 5], [4, 10, 2, 4]
+  ],
+  "avatars": ["you", "reader", "sipper", "writer", "student", "barista"]
+}

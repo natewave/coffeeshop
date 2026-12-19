@@ -6,8 +6,7 @@
             [cafe.scenes.marrakech :as marrakech]
             [cafe.scenes.kyoto :as kyoto]
             [cafe.scenes.taipei :as taipei]
-            [cafe.pixel :refer [ink dark white cream
-                               rect box oval pick sprite]]))
+            [cafe.pixel :refer [ink dark white cream rect box oval pick]]))
 
 (def backgrounds {:traditional interior/background :paris paris/background
                   :marrakech marrakech/background :kyoto kyoto/background
@@ -68,19 +67,27 @@
     (rect c plus (- x 3) (- y 31) 7 2)
     (rect c plus (dec x) (- y 34) 2 8)))
 
-(defn label [c x y]
-  (box c ink (- x 13) (- y 46) 26 13)
-  (rect c ink (- x 3) (- y 33) 6 1)
-  (rect c ink (- x 2) (- y 32) 4 1)
-  (rect c ink (dec x) (- y 31) 2 1)
-  (sprite c (- x 8) (- y 43) {\x white}
-          ["x...x..........."
-           "x...x..........."
-           ".x.x...xxx.x..x."
-           "..x...x..x.x..x."
-           "..x...x..x.x..x."
-           "..x...x..x.x..x."
-           "..x....xxx..xxx."]))
+(defn label [c x y text highlight?]
+  (set! (.-font c) "900 9px Nunito, sans-serif")
+  (set! (.-textAlign c) "center")
+  (let [w (min (if highlight? 120 58) (+ 9 (js/Math.ceil (.-width (.measureText c text)))))
+        left (- (.. c getTransform -e))
+        start (max left (min (- x (quot w 2)) (- (+ left (.. c -canvas -width)) w)))]
+    (box c (if highlight? "#205742" ink) start (- y 49) w 13)
+    (set! (.-fillStyle c) white)
+    (.fillText c text (+ start (quot w 2)) (- y 39) (- w 6))))
+
+(defn under-pointer [players [x y]]
+  (some (fn [{:keys [pos] :as player}]
+          (let [[cx cy] (room/point pos)]
+            (when (and (<= (abs (- x cx)) (if (< y (- cy 34)) 22 11))
+                       (<= (- cy 49) y (+ cy 3)))
+              player)))
+        (rseq players)))
+
+(defn focus-label [player received now]
+  (let [seconds (quot (room/focused player received now) 1000)]
+    (str "Focused " (quot seconds 60) "m " (mod seconds 60) "s")))
 
 (defn atmosphere [c tick]
   (doseq [[x y] [[263 74] [125 131] [173 195] [437 168]] i (range 3)]
@@ -91,12 +98,8 @@
 
 (defn room-details [c theme tick]
   (when (= theme :taipei) (taipei/metro c tick))
-  (doseq [p (concat room/seats (keys room/regulars))]
+  (doseq [p room/seats]
     (let [[px py] (room/point p)] (chair c px py theme)))
-  (doseq [[p who] room/regulars]
-    (let [[px py] (room/point p)]
-      (people/character c who px py
-                        (case who :reader [1 0] :student [0 -1] [0 0]) true tick)))
   (interior/communal c theme)
   (let [py (+ 137 (if (< (mod tick 67) 6) 1 0))]
     (box c dark 109 py 12 7)
@@ -109,22 +112,32 @@
     ((backgrounds theme) c)
     (room-details c theme 1)))
 
-(defn scene [c {:keys [pos path facing theme]} [x y] hover tick]
-  (let [seated? (room/seats pos)]
+(defn scene [c {:keys [pos path facing theme self received] :as db} point hover tick]
+  (let [players (room/players db)
+        occupied (room/occupied db)
+        nearby (room/nearby pos occupied)
+        hovered (when (and self (:point hover)) (under-pointer players (:point hover)))]
     (room-details c theme tick)
     (doseq [p path]
       (let [[px py] (room/point p)] (box c "#fff5c9b0" (- px 1) (- py 1) 3 3)))
-    (when-not seated?
-      (doseq [p room/seats]
+    (when-not (room/seats pos)
+      (doseq [p room/seats :when (not (occupied p))]
         (let [[px py] (room/point p)]
-          (marker c px py (or (= p hover) (= p (room/nearby pos)))))))
-    (people/character c :you x y
-                      (cond
-                        (and seated? (zero? (second pos))) [0 -1]
-                        (or seated? (= [x y] (room/point pos))) [0 0]
-                        :else facing)
-                      seated? tick)
-    (when-not seated? (label c x y))
+          (marker c px py (or (= p (:seat hover)) (= p nearby))))))
+    (doseq [{:keys [id pos avatar name]} players
+            :let [[x y] (if (= id self) point (room/point pos))
+                  seated? (room/seats pos)]]
+      (people/character c (keyword avatar) x y
+                        (cond
+                          (and seated? (zero? (second pos))) [0 -1]
+                          (or seated? (not= id self) (= point (room/point pos))) [0 0]
+                          :else (or facing [0 0]))
+                        seated? tick)
+      (label c x y name (= id self)))
+    (when hovered
+      (let [[x y] (room/point (:pos hovered))]
+        (label c x y (:name hovered) true)
+        (label c x (- y 14) (focus-label hovered received (js/Date.now)) true)))
     (atmosphere c tick)))
 
 (defn animate! [canvas state hover]
@@ -150,7 +163,8 @@
                              (clamp-left w (:pan db)) follow)
                       tick (if (.-matches reduced) 0 (quot now 135))
                       theme (:theme db)
-                      image [theme w h left point @hover tick (:path db)]]
+                      image [theme w h left point @hover tick (:path db) (:avatar db)
+                             (:members db) (when @hover (quot now 1000))]]
                   (reset! last-draw now)
                   (reset! coords point)
                   (when-not (= image @painted)

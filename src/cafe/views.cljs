@@ -4,6 +4,7 @@
             [cafe.mix :as mix]
             [cafe.room :as room]
             [cafe.render :as render]
+            [cafe.social :as social]
             [cafe.themes :as themes]
             [cafe.session :as session]))
 
@@ -28,6 +29,8 @@
    :help "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9.5 9a2.6 2.6 0 1 1 4 2.2Q12 12 12 13.5 M12 16.5v.1"
    :expand "M4 9V4h5 M15 4h5v5 M20 15v5h-5 M9 20H4v-5"
    :chair "M6 13V5q0-2 2-2h8q2 0 2 2v8 M4 16v-3q0-2 2-2h12q2 0 2 2v3z M6 16v5 M18 16v5"
+   :guests "M14 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M2 21v-2q0-4 8-4t8 4v2 M18 5q5 3 0 6 M20 15q3 1 2 5"
+   :mic "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v3 M9 21h6"
    :up "m6 15 6-6 6 6"
    :down "m6 9 6 6 6-6"
    :check "m4 12 5 5L20 6"
@@ -51,7 +54,22 @@
     (.exitFullscreen js/document)
     (.requestFullscreen (.-documentElement js/document))))
 
-(defn header [{:keys [sound? theme]}]
+(defn session-bar [{:keys [self members voice-state muted voice-blocked? voice-error]}]
+  [:div.social-bar
+   [:button.tile {:on-click #(rf/dispatch [:dialog (if self :session-menu :lobby)])
+                  :aria-label (when self "Session guests, invite link and leave")
+                  :title (when self "Session guests, invite link and leave")
+                  :aria-haspopup "dialog"}
+    [icon :guests] (if self (str (count members) "/" (count room/seats)) "Join session")]
+   (when self
+     [:button.tile {:on-click #(rf/dispatch [:dialog :circle]) :aria-haspopup "dialog"
+                    :data-live (= :live voice-state)
+                    :aria-label (str "Coffee Circle, " (count (filter :voice members)) " in voice chat")}
+      [icon (cond (contains? muted :mic) :muted voice-state :mic :else :brewing)]
+      "Coffee Circle"
+      [:span.count (if (or voice-error voice-blocked?) "!" (count (filter :voice members)))]])])
+
+(defn header [{:keys [sound? theme] :as db}]
   [:header
    [:h1
     [:button.tile.cafe-switch {:aria-haspopup "dialog" :title "Choose your café"
@@ -61,6 +79,7 @@
      [:span "Re:nizar" [:span.current (themes/titles theme)]]
      [icon :down]]]
    [:nav {:aria-label "Café controls"}
+    [session-bar db]
     [:button.tile.sound {:on-click #(rf/dispatch [:dialog :sounds]) :data-playing sound?
                          :aria-label "Sound mixer" :aria-haspopup "dialog" :title "Sound mixer"}
      [icon (if sound? :volume :muted)] [:span "Sounds"]]
@@ -104,7 +123,7 @@
   [:button.primary {:on-click #(rf/dispatch-sync [:sound :restore])}
    [icon :volume] "Resume sound"])
 
-(defn mixer [{:keys [mix sound? audio-status audio-blocked? sound-category]
+(defn mixer [{:keys [mix sound? audio-status audio-blocked? sound-category voice-state]
               :or {sound-category :cafe}}]
   [:<>
    [:h2 "Sound mixer"]
@@ -121,7 +140,8 @@
     [:button.bare {:on-click #(rf/dispatch-sync [:sound :reset])} "Reset"]
     [:button.primary {:on-click #(rf/dispatch-sync [:sound :toggle])}
      [icon (if sound? :muted :volume)]
-     (cond sound? "Mute all" (mix/audible? mix) "Play mix" :else "Play café mix")]]])
+     (cond sound? (if voice-state "Mute mix" "Mute all")
+           (mix/audible? mix) "Play mix" :else "Play café mix")]]])
 
 (defn cafes [current]
   [:<>
@@ -153,8 +173,10 @@
         (fn [e]
           (let [canvas (.-currentTarget e)]
             (reset! drag nil)
+            (when (= "touch" (.-pointerType e))
+              (reset! hover {:point (render/world-point canvas e)}))
             (when (and (.-isPrimary e) (< (.-width canvas) 448)
-                       (not (room/seats (:pos @app-db))))
+                       (or (:self @app-db) (not (room/seats (:pos @app-db)))))
               (.setPointerCapture canvas (.-pointerId e))
               (reset! drag {:start (.-clientX e) :left (render/camera-left canvas)}))))
         :on-pointer-cancel #(reset! drag nil)
@@ -166,17 +188,20 @@
                      (> (abs (- start (.-clientX e))) 8))
               (let [dx (* (- start (.-clientX e)) (/ (.-width canvas) (.-clientWidth canvas)))]
                 (swap! drag assoc :moved? true)
+                (reset! hover nil)
                 (rf/dispatch [:pan (render/clamp-left (.-width canvas) (+ left dx))]))
               (let [p (render/target canvas e)
-                    seat (room/seats p)]
-                (reset! hover seat)
-                (set! (.-title canvas) (or (seat-name p) ""))
+                    point (render/world-point canvas e)
+                    player (render/under-pointer (room/players @app-db) point)
+                    seat (when-not (or player ((room/occupied @app-db) p)) (room/seats p))]
+                (reset! hover {:seat seat :point point})
+                (set! (.-title canvas) (or (seat-name seat) ""))
                 (set! (.. canvas -style -cursor) (if seat "pointer" "default"))))))
-        :on-pointer-leave #(reset! hover nil)
+        :on-pointer-leave #(when-not (= "touch" (.-pointerType %)) (reset! hover nil))
         :on-click #(when-not (:moved? @drag)
                      (rf/dispatch [:walk (render/target (.-currentTarget %) %)]))}])))
 
-(defn controls [p pan]
+(defn controls [p pan occupied]
   [:div.tile.dock
    [:div.hint [:span.keys (for [k "WASD"] ^{:key k} [:kbd k])] "Move"]
    [:div.hint [:kbd "E"] "Sit"]
@@ -186,7 +211,7 @@
      [:span.touch "Tap to move"])
    [:button.primary {:on-click #(rf/dispatch [:dialog :seats])}
     [icon :chair] "Find a seat" [icon :up]]
-   (when-let [seat (when-not pan (room/nearby p))]
+   (when-let [seat (when-not pan (room/nearby p occupied))]
      [:button.tile.nearby {:on-click #(rf/dispatch [:interact])}
       "Sit at " (seat-name seat) [:kbd "E"]])])
 
@@ -195,8 +220,11 @@
         pad #(str (when (< % 10) "0") %)]
     (str (pad (quot seconds 60)) ":" (pad (mod seconds 60)))))
 
-(defn timer [{:keys [minutes deadline paused now pos finished?] :as db}]
+(defn timer [{:keys [minutes deadline paused now pos finished? pan] :as db}]
   [:section.tile.dock.timer {:aria-label "Focus session"}
+   (when pan
+     [:button.tile.nearby {:on-click #(rf/dispatch [:pan nil]) :aria-label "Center on me"}
+      [icon :center] "Center"])
    (if (or deadline paused)
      [:<>
       [:div.readout [:span (if paused "Paused" "Focusing")]
@@ -205,7 +233,8 @@
        [icon (if paused :play :pause)] (if paused "Resume" "Pause")]
       [:button.bare {:on-click #(rf/dispatch [:dialog :end])} "End"]]
      [:<>
-      [:div.location {:role "status"} (if finished? "Session complete!" (seat-name pos))]
+      (when-not pan
+        [:div.location {:role "status"} (if finished? "Session complete!" (seat-name pos))])
       [:div.choices
        (for [n session/presets]
          ^{:key n}
@@ -214,14 +243,15 @@
    [:button.bare {:aria-label "Stand up" :title "Stand up (E)" :on-click #(rf/dispatch [:timer :stand])}
     [icon :exit]]])
 
-(defn seats []
+(defn seats [occupied]
   [:<>
    [:h2 "Find a seat"]
    [:p "Choose a spot to walk over and sit down."]
    [:div.seats
     (for [{:keys [pos name]} room/chairs]
       ^{:key name}
-      [:button {:on-click #(rf/dispatch [:walk pos])} [icon :chair] name])]])
+      [:button {:disabled (boolean (occupied pos)) :on-click #(rf/dispatch [:walk pos])}
+       [icon :chair] name (when (occupied pos) " · Taken")])]])
 
 (defn history [entries]
   [:<>
@@ -244,7 +274,8 @@
    [:p "Walk with WASD, the arrow keys, or a tap on the floor. Tap a + to sit, or press E next to an open chair."]
    [:p "On narrow screens, swipe across the room to explore. Tap Center to find yourself. Use the exit button or press E to stand up."]
    [:p "Choose a focus timer. Open Sounds to layer café and outdoor ambience with jazz, lo-fi beats or ambient piano. Picking a new track keeps your other sounds playing."]
-   [:p "The other guests are fictional café regulars. Your sessions and settings stay on this device."]])
+   [:p "Join a public café or create a private one and share its link. Hover over a guest for their focus total since joining. Your history and mix stay on this device."]
+   [:p "Open Coffee Circle to join or leave voice chat. Only people in the Circle can talk and listen."]])
 
 (defn confirm-end [action]
   [:<>
@@ -260,15 +291,20 @@
     [:dialog.tile
      {:ref #(when (and % (not (.-open %))) (.showModal %))
       :class (case dialog :sounds "mixer" :cafes "entrance" nil)
-      :aria-label (case dialog :sounds "Sound mixer" :cafes "Choose your café" (name dialog))
+      :aria-label (case dialog :sounds "Sound mixer" :cafes "Choose your café"
+                        :lobby "Join session" :session-menu "Session details"
+                        :circle "Coffee Circle" (name dialog))
       :on-cancel close
       :on-click #(when (= (.-target %) (.-currentTarget %)) (close))}
      [:div.panel
       [:button.bare.close {:aria-label "Close" :on-click close} [icon :close]]
       (case dialog
+        :lobby [social/lobby db]
+        :session-menu [social/session-menu db]
+        :circle [social/circle db]
         :cafes [cafes (:theme db)]
         :sounds [mixer db]
-        :seats [seats]
+        :seats [seats (room/occupied db)]
         :history [history (:history db)]
         :help [help]
         [confirm-end dialog])]]))
@@ -282,5 +318,5 @@
        [:div.tile.notice {:role "status"}
         (when volatile? "Storage unavailable. Progress won’t be saved.")
         (when (and audio-blocked? (not dialog)) [resume-sound])])
-     [:footer (if (room/seats pos) [timer db] [controls pos (:pan db)])]
+     [:footer (if (room/seats pos) [timer db] [controls pos (:pan db) (room/occupied db)])]
      (when dialog [modal db])]))
